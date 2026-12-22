@@ -35,6 +35,23 @@
       backdrop-filter: blur(8px);
     }
     input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
+
+    /* Animasi Modal Password */
+    @keyframes modalPopIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-modal-pop {
+      animation: modalPopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-shake {
+      animation: shakeError 0.38s ease-in-out;
+    }
   </style>
 </head>
 <body class="text-stone-800 min-h-screen pb-16">
@@ -64,7 +81,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <!-- Tombol Refresh Data -->
         <button onclick="refreshData(true)" id="refreshBtn" class="text-xs bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg transition font-semibold border border-white/15 flex items-center gap-1" title="Refresh Data dari Google Sheet">
-          <span id="refreshIcon">🔄</span> Refresh
+          <span id="refreshIcon" class="inline-block">🔄</span> Refresh
         </button>
 
         <!-- Tombol Notifikasi Lonceng -->
@@ -233,14 +250,14 @@
           </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-sm border-collapse">
+        <div class="mt-4 overflow-x-auto -mx-2 px-2">
+          <table class="w-full min-w-[540px] text-sm border-collapse">
             <thead>
               <tr class="bg-[#1b5e3f] text-white text-xs uppercase">
-                <th class="text-left py-2.5 px-3 rounded-l-lg">Item Bahan / Biaya</th>
-                <th class="text-center py-2.5 px-3 w-32">Qty (kg/pack)</th>
-                <th class="text-right py-2.5 px-3 w-40">Harga Satuan (Rp)</th>
-                <th class="text-right py-2.5 px-3 w-40 rounded-r-lg">Subtotal</th>
+                <th class="text-left py-2.5 px-3 rounded-l-lg min-w-[140px]">ITEM BELANJA</th>
+                <th class="text-center py-2.5 px-2 w-24 sm:w-28">Qty (kg/pack)</th>
+                <th class="text-right py-2.5 px-2 w-32 sm:w-40">Harga Satuan (Rp)</th>
+                <th class="text-right py-2.5 px-3 w-28 sm:w-36 rounded-r-lg">Subtotal</th>
               </tr>
             </thead>
             <tbody id="expenseRows" class="divide-y divide-emerald-100"></tbody>
@@ -356,6 +373,67 @@
     </section>
 
   </main>
+
+  <!-- Modal Password Keren dengan Animasi & Toggle Lihat Password -->
+  <div id="passwordModal" class="fixed inset-0 bg-emerald-950/60 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+    <div id="passwordCard" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-emerald-100 animate-modal-pop">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="w-14 h-14 rounded-2xl emerald-gradient text-white flex items-center justify-center text-2xl shadow-lg mb-3 ring-4 ring-emerald-50">
+          🔐
+        </div>
+        <h3 id="passwordModalTitle" class="text-lg font-extrabold text-[#164e34]">Verifikasi Akses</h3>
+        <p id="passwordModalDesc" class="text-xs text-stone-500 mt-1">Masukkan password admin untuk melanjutkan.</p>
+      </div>
+
+      <form onsubmit="submitPasswordModal(event)" class="space-y-4">
+        <div>
+          <div class="relative flex items-center">
+            <input
+              type="password"
+              id="passwordModalInput"
+              placeholder="Masukkan password..."
+              autocomplete="off"
+              class="w-full border-2 border-emerald-200 focus:border-[#1b5e3f] focus:ring-4 focus:ring-emerald-100 rounded-xl pl-4 pr-12 py-3 text-sm font-bold tracking-widest text-stone-800 outline-none transition bg-emerald-50/40"
+            />
+            <button
+              type="button"
+              onclick="togglePasswordVisibility()"
+              id="passwordEyeBtn"
+              class="absolute right-2.5 p-1.5 text-stone-400 hover:text-[#1b5e3f] rounded-lg hover:bg-emerald-100/70 transition"
+              title="Lihat / Sembunyikan Password"
+            >
+              <!-- Icon Eye (Tampil saat hidden) -->
+              <svg id="eyeIconShow" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <!-- Icon Eye Off (Tampil saat terlihat) -->
+              <svg id="eyeIconHide" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+          <p id="passwordModalError" class="hidden text-xs font-semibold text-rose-600 mt-1.5 ml-1">⚠️ Password salah! Silakan coba lagi.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="closePasswordModal()"
+            class="py-2.5 px-4 text-xs font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="py-2.5 px-4 text-xs font-bold text-white emerald-btn rounded-xl shadow-md hover:shadow-lg transition"
+          >
+            🔓 Buka Akses
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal Notifikasi Lonceng (Report Belum Diisi) -->
   <div id="notifModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
@@ -590,6 +668,72 @@ function jsonRes(o) {
 
     let chartInstance = null;
     let deferredPrompt = null;
+    let passwordCallback = null;
+
+    // ==================== CUSTOM PASSWORD MODAL ====================
+    function requestPassword(title, desc, onSuccess) {
+      passwordCallback = onSuccess;
+      document.getElementById('passwordModalTitle').textContent = title || 'Verifikasi Akses';
+      document.getElementById('passwordModalDesc').textContent = desc || 'Masukkan password admin untuk melanjutkan.';
+      const input = document.getElementById('passwordModalInput');
+      input.value = '';
+      input.type = 'password';
+      document.getElementById('eyeIconShow').classList.remove('hidden');
+      document.getElementById('eyeIconHide').classList.add('hidden');
+      document.getElementById('passwordModalError').classList.add('hidden');
+
+      const card = document.getElementById('passwordCard');
+      card.classList.remove('animate-shake', 'animate-modal-pop');
+      void card.offsetWidth; // reset animation
+      card.classList.add('animate-modal-pop');
+
+      const modal = document.getElementById('passwordModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closePasswordModal() {
+      const modal = document.getElementById('passwordModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      passwordCallback = null;
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('passwordModalInput');
+      const eyeShow = document.getElementById('eyeIconShow');
+      const eyeHide = document.getElementById('eyeIconHide');
+      if (input.type === 'password') {
+        input.type = 'text';
+        eyeShow.classList.add('hidden');
+        eyeHide.classList.remove('hidden');
+      } else {
+        input.type = 'password';
+        eyeShow.classList.remove('hidden');
+        eyeHide.classList.add('hidden');
+      }
+      input.focus();
+    }
+
+    function submitPasswordModal(e) {
+      e.preventDefault();
+      const input = document.getElementById('passwordModalInput');
+      const val = input.value;
+      if (val === '1222') {
+        const cb = passwordCallback;
+        closePasswordModal();
+        if (typeof cb === 'function') cb();
+      } else {
+        const err = document.getElementById('passwordModalError');
+        const card = document.getElementById('passwordCard');
+        err.classList.remove('hidden');
+        card.classList.remove('animate-shake', 'animate-modal-pop');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+        input.select();
+      }
+    }
 
     // ==================== PWA INSTALL (DIRECT DESKTOP INSTALL) ====================
     function isAppInstalledMode() {
@@ -797,7 +941,23 @@ function jsonRes(o) {
       syncExpenseFromSales();
       updateNotifBadge();
 
-      if (state.gasUrl) fetchFromSheet();
+      // Putar tombol refresh saat halaman/browser pertama kali dibuka atau di-refresh
+      const refreshIcon = document.getElementById('refreshIcon');
+      if (refreshIcon) {
+        refreshIcon.classList.add('animate-spin');
+      }
+
+      if (state.gasUrl) {
+        fetchFromSheet().finally(() => {
+          setTimeout(() => {
+            if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+          }, 500);
+        });
+      } else {
+        setTimeout(() => {
+          if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        }, 700);
+      }
     }
 
     function renderPriceLabels() {
@@ -844,13 +1004,15 @@ function jsonRes(o) {
 
     function switchTab(tabId) {
       if (tabId === 'tab-team') {
-        const pass = prompt('Masukkan password untuk membuka Kelola Tim:');
-        if (pass !== '1222') {
-          if (pass !== null) alert('Password salah!');
-          return;
-        }
+        requestPassword('Akses Kelola Tim', 'Masukkan password untuk membuka menu Kelola Tim.', () => {
+          activateTabUI(tabId);
+        });
+        return;
       }
+      activateTabUI(tabId);
+    }
 
+    function activateTabUI(tabId) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.getElementById(tabId).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -868,13 +1030,13 @@ function jsonRes(o) {
     // ==================== REFRESH DATA ====================
     function refreshData(showAlert = false) {
       const icon = document.getElementById('refreshIcon');
-      icon.classList.add('inline-block', 'animate-spin');
+      icon.classList.add('animate-spin');
       if (!state.gasUrl) {
         setTimeout(() => {
           icon.classList.remove('animate-spin');
           updateNotifBadge();
           if (showAlert) alert('Mode Lokal: Data lokal sudah di-refresh.');
-        }, 400);
+        }, 500);
         return;
       }
       fetchFromSheet().finally(() => {
@@ -1120,16 +1282,16 @@ function jsonRes(o) {
       const tr = document.createElement('tr');
       const qtyDisplay = String(qty).replace('.', ',');
       tr.innerHTML = `
-        <td class="py-2 px-3">
-          <input type="text" value="${name}" placeholder="Nama item..." class="exp-name w-full border border-emerald-200 rounded-lg px-2.5 py-1.5 text-sm bg-white" />
+        <td class="py-2.5 px-3 align-middle">
+          <input type="text" value="${name}" placeholder="Nama item..." class="exp-name w-full bg-transparent border-0 focus:ring-0 p-0 text-sm font-semibold text-stone-800 placeholder:text-stone-400 outline-none" />
         </td>
-        <td class="py-2 px-3">
+        <td class="py-2.5 px-2">
           <input type="text" inputmode="decimal" value="${qtyDisplay}" oninput="calcExpenses()" class="exp-qty w-full text-center border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
         </td>
-        <td class="py-2 px-3">
+        <td class="py-2.5 px-2">
           <input type="text" inputmode="numeric" value="${formatDot(price)}" oninput="onPriceInputFormat(this)" class="exp-price w-full text-right border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
         </td>
-        <td class="py-2 px-3 text-right font-semibold text-stone-700 exp-sub">Rp 0</td>
+        <td class="py-2.5 px-3 text-right font-semibold text-stone-700 exp-sub whitespace-nowrap">Rp 0</td>
       `;
       tbody.appendChild(tr);
       calcExpenses();
@@ -1206,19 +1368,17 @@ function jsonRes(o) {
     // ==================== TAB 3 LOGIC ====================
     function toggleProfitVisibility() {
       if (!state.showProfit) {
-        const pass = prompt('Masukkan password untuk melihat Laba Bersih:');
-        if (pass === '1222') {
+        requestPassword('Akses Laba Bersih', 'Masukkan password untuk menampilkan kolom Laba Bersih.', () => {
           state.showProfit = true;
           document.getElementById('toggleProfitBtn').textContent = '🔓 Sembunyikan Laba Bersih';
-        } else {
-          if (pass !== null) alert('Password salah!');
-          return;
-        }
+          renderPerformance();
+        });
+        return;
       } else {
         state.showProfit = false;
         document.getElementById('toggleProfitBtn').textContent = '🔒 Tampilkan Laba Bersih';
+        renderPerformance();
       }
-      renderPerformance();
     }
 
     function renderPerformance() {
@@ -1402,15 +1562,12 @@ function jsonRes(o) {
     }
 
     function openSettings() {
-      const pass = prompt('Masukkan password Setting:');
-      if (pass !== '1222') {
-        if (pass !== null) alert('Password salah!');
-        return;
-      }
-      document.getElementById('gasUrlInput').value = state.gasUrl;
-      updateShareLinkPreview();
-      document.getElementById('settingsModal').classList.remove('hidden');
-      document.getElementById('settingsModal').classList.add('flex');
+      requestPassword('Setting Dashboard', 'Masukkan password admin untuk membuka pengaturan.', () => {
+        document.getElementById('gasUrlInput').value = state.gasUrl;
+        updateShareLinkPreview();
+        document.getElementById('settingsModal').classList.remove('hidden');
+        document.getElementById('settingsModal').classList.add('flex');
+      });
     }
 
     function closeSettings() {
