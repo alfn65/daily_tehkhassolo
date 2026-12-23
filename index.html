@@ -295,11 +295,11 @@
         </div>
 
         <div class="mt-4 overflow-x-auto -mx-2 px-2">
-          <table class="w-full min-w-[540px] text-sm border-collapse">
+          <table class="w-full min-w-[660px] text-sm border-collapse">
             <thead>
               <tr class="bg-[#1b5e3f] text-white text-xs uppercase">
                 <th class="text-left py-2.5 px-3 rounded-l-lg min-w-[140px]">ITEM BELANJA</th>
-                <th class="text-center py-2.5 px-2 w-24 sm:w-28">Qty (kg/pack)</th>
+                <th class="text-center py-2.5 px-2 min-w-[230px]">Qty (kg/pack)</th>
                 <th class="text-right py-2.5 px-2 w-32 sm:w-40">Harga Satuan (Rp)</th>
                 <th class="text-right py-2.5 px-3 w-28 sm:w-36">Subtotal</th>
                 <th class="text-center py-2.5 px-2 w-11 rounded-r-lg" title="Hapus Item">✕</th>
@@ -425,7 +425,7 @@
           <div>
             <h2 class="text-base font-extrabold text-[#164e34]">Catatan Harian & Audit Penjualan</h2>
             <p class="text-xs text-stone-600 mt-0.5">
-              Rumus: <b>1 liter (qty) teh = 4 cup</b> | Rata-rata harga <b>Rp 3.500/cup</b> × total cup terjual, dibandingkan dengan total belanja bahan.
+              Rumus: <b>1 liter (teh terjual) = 4 cup</b> | Rata-rata harga <b>Rp 3.500/cup</b> × total cup terjual, dibandingkan dengan total belanja bahan.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -442,7 +442,7 @@
               <tr class="bg-[#1b5e3f] text-white uppercase">
                 <th class="text-left py-2.5 px-3 rounded-l-lg">Tanggal</th>
                 <th class="text-left py-2.5 px-3">Cabang</th>
-                <th class="text-center py-2.5 px-2">Qty Teh (L)</th>
+                <th class="text-center py-2.5 px-2">Teh Terjual (L)</th>
                 <th class="text-center py-2.5 px-2">Est. Cup (×4)</th>
                 <th class="text-center py-2.5 px-2">Cup Terjual</th>
                 <th class="text-right py-2.5 px-3">Est. Penjualan (×3.500)</th>
@@ -871,7 +871,7 @@ function jsonRes(o) {
 
   <script>
     const DEFAULT_PRICES = { regular: 3000, jumbo: 4000, jeruk: 5000, lemon: 6000 };
-    const DEFAULT_ITEMS = ['Cup 18 oz', 'Cup 22 oz', 'Sedotan', 'Plastik', 'Gula Pasir', 'Teh', 'Es Batu', 'Gaji Karyawan'];
+    const DEFAULT_ITEMS = ['Teh', 'Cup 18 oz', 'Cup 22 oz', 'Sedotan', 'Plastik', 'Gula Pasir', 'Es Batu', 'Gaji Karyawan'];
 
     (function checkUrlParamGas() {
       const params = new URLSearchParams(window.location.search);
@@ -1211,6 +1211,10 @@ function jsonRes(o) {
       const normalized = String(val || '').trim().replace(',', '.');
       const num = parseFloat(normalized);
       return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function isTehItem(name) {
+      return String(name || '').trim().toLowerCase() === 'teh';
     }
 
     function normalizeWA(raw) {
@@ -1826,13 +1830,13 @@ function jsonRes(o) {
 
     function removeExpenseRow(btn) {
       const tr = btn.closest('tr');
-      if (!tr) return;
+      if (!tr || tr.dataset.locked === 'true') return;
       const tbody = document.getElementById('expenseRows');
       const itemName = (tr.querySelector('.exp-name')?.value || '').trim() || 'item ini';
       const removeNow = () => {
         tr.remove();
         if (tbody.children.length === 0) {
-          addExpenseRow('', 0, 0);
+          addExpenseRow('Teh', 0, 0, 0);
         }
         calcExpenses();
       };
@@ -1848,25 +1852,70 @@ function jsonRes(o) {
       }, removeNow);
     }
 
-    function addExpenseRow(name = '', qty = 0, price = 0) {
+    function addExpenseRow(name = '', qty = 0, price = 0, sisaTeh = 0) {
       const tbody = document.getElementById('expenseRows');
       const tr = document.createElement('tr');
       const qtyDisplay = String(qty).replace('.', ',');
-      tr.innerHTML = `
-        <td class="py-2.5 px-3 align-middle">
-          <input type="text" value="${name}" placeholder="Nama item..." class="exp-name w-full bg-transparent border-0 focus:ring-0 p-0 text-sm font-semibold text-stone-800 placeholder:text-stone-400 outline-none" />
-        </td>
-        <td class="py-2.5 px-2">
-          <input type="text" inputmode="decimal" value="${qtyDisplay}" oninput="calcExpenses()" class="exp-qty w-full text-center border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
-        </td>
-        <td class="py-2.5 px-2">
-          <input type="text" inputmode="numeric" value="${formatDot(price)}" oninput="onPriceInputFormat(this)" class="exp-price w-full text-right border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
-        </td>
-        <td class="py-2.5 px-3 text-right font-semibold text-stone-700 exp-sub whitespace-nowrap">Rp 0</td>
-        <td class="py-2.5 px-2 text-center align-middle">
-          <button type="button" onclick="removeExpenseRow(this)" class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 transition font-bold text-xs" title="Hapus Item">✕</button>
-        </td>
-      `;
+      const locked = isTehItem(name);
+
+      if (locked) {
+        tr.dataset.locked = 'true';
+        tr.className = 'bg-emerald-50/60';
+        const sisaDisplay = String(sisaTeh).replace('.', ',');
+        const terjualVal = Math.max(0, Number(qty || 0) - Number(sisaTeh || 0));
+        const terjualDisplay = String(Number(terjualVal.toFixed(2))).replace('.', ',');
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 align-middle">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-emerald-700" title="Item Teh terkunci (tidak bisa diedit/dihapus)">🔒</span>
+              <input type="text" value="Teh" readonly class="exp-name w-full bg-transparent border-0 focus:ring-0 p-0 text-sm font-extrabold text-[#164e34] outline-none cursor-not-allowed" />
+            </div>
+          </td>
+          <td class="py-2 px-2">
+            <div class="grid grid-cols-3 gap-1.5 min-w-[210px]">
+              <div class="flex flex-col items-center">
+                <span class="text-[9px] font-bold uppercase text-emerald-900 mb-0.5 leading-tight text-center">Dibawa</span>
+                <input type="text" inputmode="decimal" value="${qtyDisplay}" oninput="calcExpenses()" class="exp-qty w-full text-center border border-emerald-300 rounded-lg px-1.5 py-1.5 text-xs font-bold bg-white" title="Teh yang dibawa" />
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="text-[9px] font-bold uppercase text-amber-800 mb-0.5 leading-tight text-center">Sisa</span>
+                <input type="text" inputmode="decimal" value="${sisaDisplay}" oninput="calcExpenses()" class="exp-teh-sisa w-full text-center border border-amber-300 rounded-lg px-1.5 py-1.5 text-xs font-bold bg-amber-50/60" title="Teh sisa" />
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="text-[9px] font-bold uppercase text-sky-800 mb-0.5 leading-tight text-center">Terjual</span>
+                <span class="exp-teh-terjual w-full text-center bg-sky-100 border border-sky-300 text-sky-900 font-extrabold text-xs px-1.5 py-1.5 rounded-lg leading-tight">${terjualDisplay}</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-2.5 px-2 align-middle">
+            <input type="text" inputmode="numeric" value="${formatDot(price)}" oninput="onPriceInputFormat(this)" class="exp-price w-full text-right border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
+          </td>
+          <td class="py-2.5 px-3 text-right font-semibold text-stone-700 exp-sub whitespace-nowrap align-middle">Rp 0</td>
+          <td class="py-2.5 px-2 text-center align-middle">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-stone-400 bg-stone-100 border border-stone-200 text-xs cursor-not-allowed" title="Teh tidak bisa dihapus">🔒</span>
+          </td>
+        `;
+      } else {
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 align-middle">
+            <input type="text" value="${name}" placeholder="Nama item..." class="exp-name w-full bg-transparent border-0 focus:ring-0 p-0 text-sm font-semibold text-stone-800 placeholder:text-stone-400 outline-none" />
+          </td>
+          <td class="py-2 px-2">
+            <div class="grid grid-cols-3 gap-1.5 min-w-[210px] items-center">
+              <div class="col-span-2"></div>
+              <input type="text" inputmode="decimal" value="${qtyDisplay}" oninput="calcExpenses()" class="exp-qty w-full text-center border border-emerald-200 rounded-lg px-1.5 py-1.5 text-xs font-bold bg-white" />
+            </div>
+          </td>
+          <td class="py-2.5 px-2">
+            <input type="text" inputmode="numeric" value="${formatDot(price)}" oninput="onPriceInputFormat(this)" class="exp-price w-full text-right border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
+          </td>
+          <td class="py-2.5 px-3 text-right font-semibold text-stone-700 exp-sub whitespace-nowrap">Rp 0</td>
+          <td class="py-2.5 px-2 text-center align-middle">
+            <button type="button" onclick="removeExpenseRow(this)" class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 transition font-bold text-xs" title="Hapus Item">✕</button>
+          </td>
+        `;
+      }
       tbody.appendChild(tr);
       calcExpenses();
     }
@@ -1883,7 +1932,7 @@ function jsonRes(o) {
       }, () => {
         const container = document.getElementById('expenseRows');
         container.innerHTML = '';
-        DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0));
+        DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0, 0));
         calcExpenses();
 
         state.expenses = state.expenses.filter(e => !(String(e.tanggal).slice(0, 10) === tanggal && e.cabang === cabang));
@@ -1915,9 +1964,16 @@ function jsonRes(o) {
       const container = document.getElementById('expenseRows');
       container.innerHTML = '';
       if (existingExp && Array.isArray(existingExp.items) && existingExp.items.length > 0) {
-        existingExp.items.forEach(it => addExpenseRow(it.nama || '', it.qty || 0, it.harga || 0));
+        const tehItem = existingExp.items.find(it => isTehItem(it.nama));
+        const otherItems = existingExp.items.filter(it => !isTehItem(it.nama));
+        if (tehItem) {
+          addExpenseRow('Teh', tehItem.qty || 0, tehItem.harga || 0, tehItem.sisa || 0);
+        } else {
+          addExpenseRow('Teh', 0, 0, 0);
+        }
+        otherItems.forEach(it => addExpenseRow(it.nama || '', it.qty || 0, it.harga || 0, 0));
       } else {
-        DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0));
+        DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0, 0));
       }
       calcExpenses();
     }
@@ -1927,6 +1983,13 @@ function jsonRes(o) {
       document.querySelectorAll('#expenseRows tr').forEach(tr => {
         const qty = parseQty(tr.querySelector('.exp-qty').value);
         const price = parseDot(tr.querySelector('.exp-price').value);
+        const sisaEl = tr.querySelector('.exp-teh-sisa');
+        const terjualEl = tr.querySelector('.exp-teh-terjual');
+        if (sisaEl && terjualEl) {
+          const sisa = parseQty(sisaEl.value);
+          const terjual = Math.max(0, qty - sisa);
+          terjualEl.textContent = String(Number(terjual.toFixed(2))).replace('.', ',');
+        }
         const sub = Math.round(qty * price);
         tr.querySelector('.exp-sub').textContent = formatRp(sub);
         totalBelanja += sub;
@@ -1949,11 +2012,17 @@ function jsonRes(o) {
       const { totalBelanja, omzet, laba } = calcExpenses();
       const items = [];
       document.querySelectorAll('#expenseRows tr').forEach(tr => {
-        items.push({
-          nama: tr.querySelector('.exp-name').value,
-          qty: parseQty(tr.querySelector('.exp-qty').value),
-          harga: parseDot(tr.querySelector('.exp-price').value)
-        });
+        const nama = tr.querySelector('.exp-name').value;
+        const qty = parseQty(tr.querySelector('.exp-qty').value);
+        const harga = parseDot(tr.querySelector('.exp-price').value);
+        const sisaEl = tr.querySelector('.exp-teh-sisa');
+        if (sisaEl) {
+          const sisa = parseQty(sisaEl.value);
+          const terjual = Number(Math.max(0, qty - sisa).toFixed(2));
+          items.push({ nama, qty, sisa, terjual, harga });
+        } else {
+          items.push({ nama, qty, harga });
+        }
       });
 
       const payload = {
@@ -2189,6 +2258,35 @@ function jsonRes(o) {
       `).join('');
     }
 
+    function jumpToAuditTarget(targetTab, tanggal, cabang) {
+      if (targetTab === 'tab-sales') {
+        const dateEl = document.getElementById('salesDate');
+        const cabangEl = document.getElementById('salesCabang');
+        if (dateEl) dateEl.value = tanggal;
+        if (cabangEl && Array.from(cabangEl.options).some(opt => opt.value === cabang)) {
+          cabangEl.value = cabang;
+        }
+        onSalesDateOrFilterChange();
+        activateTabUI('tab-sales');
+      } else if (targetTab === 'tab-expense') {
+        const dateEl = document.getElementById('expDate');
+        const cabangEl = document.getElementById('expCabang');
+        if (dateEl) dateEl.value = tanggal;
+        if (cabangEl && Array.from(cabangEl.options).some(opt => opt.value === cabang)) {
+          cabangEl.value = cabang;
+        }
+        // Sinkronkan juga tab penjualan di tanggal & cabang tersebut agar Total Jualan (Tab 1) konsisten
+        const sDateEl = document.getElementById('salesDate');
+        const sCabangEl = document.getElementById('salesCabang');
+        if (sDateEl) sDateEl.value = tanggal;
+        if (sCabangEl && Array.from(sCabangEl.options).some(opt => opt.value === cabang)) {
+          sCabangEl.value = cabang;
+        }
+        activateTabUI('tab-expense');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function renderDailyAudit() {
       const tbody = document.getElementById('auditTableBody');
       if (!tbody) return;
@@ -2238,7 +2336,15 @@ function jsonRes(o) {
         const qtyTeh = (exp && Array.isArray(exp.items))
           ? exp.items
               .filter(it => String(it.nama || '').toLowerCase().includes('teh'))
-              .reduce((acc, it) => acc + (Number(it.qty) || 0), 0)
+              .reduce((acc, it) => {
+                if (it.terjual !== undefined && it.terjual !== null && it.terjual !== '') {
+                  return acc + (Number(it.terjual) || 0);
+                }
+                if (it.sisa !== undefined && it.sisa !== null && it.sisa !== '') {
+                  return acc + Math.max(0, (Number(it.qty) || 0) - (Number(it.sisa) || 0));
+                }
+                return acc + (Number(it.qty) || 0);
+              }, 0)
           : 0;
 
         const estCupFromTeh = qtyTeh * 4;
@@ -2249,13 +2355,14 @@ function jsonRes(o) {
         const isBelanjaLebihBesar = totalBelanja > estPenjualan;
         const isSesuai = !isBelanjaLebihBesar && (estCupFromTeh === 0 || totalCupTerjual >= estCupFromTeh);
 
+        const safeCabang = String(cabang).replace(/'/g, "\\'");
         let statusHtml = '';
         if (isBelanjaLebihBesar) {
-          statusHtml = `<span class="inline-flex items-center gap-1 bg-rose-100 text-rose-800 border border-rose-300 font-bold text-[11px] px-2 py-0.5 rounded-full">⚠️ Tidak Sesuai</span>`;
+          statusHtml = `<button type="button" onclick="jumpToAuditTarget('tab-expense', '${tanggal}', '${safeCabang}')" title="Klik untuk cek & perbaiki Belanja Bahan pada ${tanggal}" class="inline-flex items-center gap-1 bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-bold text-[11px] px-2.5 py-0.5 rounded-full cursor-pointer transition shadow-sm hover:shadow">⚠️ Tidak Sesuai</button>`;
         } else if (isSesuai) {
-          statusHtml = `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[11px] px-2 py-0.5 rounded-full">✅ Sesuai</span>`;
+          statusHtml = `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[11px] px-2.5 py-0.5 rounded-full">✅ Sesuai</span>`;
         } else {
-          statusHtml = `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] px-2 py-0.5 rounded-full">ℹ️ Cek Cup</span>`;
+          statusHtml = `<button type="button" onclick="jumpToAuditTarget('tab-sales', '${tanggal}', '${safeCabang}')" title="Klik untuk cek & perbaiki Penjualan pada ${tanggal}" class="inline-flex items-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 font-bold text-[11px] px-2.5 py-0.5 rounded-full cursor-pointer transition shadow-sm hover:shadow">ℹ️ Cek Cup</button>`;
         }
 
         const selisihLabel = selisih < 0
@@ -2268,8 +2375,8 @@ function jsonRes(o) {
             ${isBelanjaLebihBesar ? '<span class="mr-1" title="Total belanja bahan lebih besar dari estimasi penjualan">⚠️</span>' : ''}${tanggal}
           </td>
           <td class="py-2.5 px-3">${cabang}</td>
-          <td class="py-2.5 px-2 text-center font-semibold">${qtyTeh}</td>
-          <td class="py-2.5 px-2 text-center text-stone-600">${estCupFromTeh} cup</td>
+          <td class="py-2.5 px-2 text-center font-semibold">${Number(qtyTeh.toFixed(2))}</td>
+          <td class="py-2.5 px-2 text-center text-stone-600">${Number(estCupFromTeh.toFixed(2))} cup</td>
           <td class="py-2.5 px-2 text-center font-bold text-sky-900">${totalCupTerjual} cup</td>
           <td class="py-2.5 px-3 text-right font-semibold text-[#1b5e3f]">${formatRp(estPenjualan)}</td>
           <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${formatRp(totalBelanja)}</td>
