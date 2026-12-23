@@ -132,7 +132,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100">
           <div>
             <h2 class="text-base font-extrabold text-[#164e34]">Input Penjualan Hari Ini</h2>
-            <p class="text-xs text-stone-600">1 pilihan ukuran cup sesuai menu & sisa cup (dikurangi cup rusak) otomatis carry over ke besok.</p>
+            <p class="text-xs text-stone-600">1 pilihan ukuran cup sesuai menu & sisa cup (akumulasi ke besok menjadi Cup Pagi).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="date" id="salesDate" onchange="onSalesDateOrFilterChange()" class="border border-emerald-200 rounded-lg px-3 py-1.5 text-sm bg-emerald-50/60 focus:ring-2 focus:ring-[#1f6b48] outline-none" />
@@ -144,7 +144,7 @@
         <!-- Action Buttons Bar -->
         <div class="mt-3 flex flex-wrap justify-between items-center gap-2">
           <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 text-xs text-emerald-950 font-medium">
-            📦 Sisa Cup Kemarin (Bersih) — <b>18 oz:</b> <span id="prevSisa18">0</span> pcs | <b>22 oz:</b> <span id="prevSisa22">0</span> pcs
+            📦 Sisa Cup Kemarin (Cup Pagi) — <b>18 oz:</b> <span id="prevSisa18">0</span> pcs | <b>22 oz:</b> <span id="prevSisa22">0</span> pcs
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="holidayBtn" onclick="toggleHolidayDate()" class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg transition">
@@ -201,28 +201,35 @@
           </table>
         </div>
 
-        <!-- Summary & Sisa Cup -->
+        <!-- Summary & Hitungan Cup Hari Ini -->
         <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
-            <h3 class="text-xs font-bold uppercase text-emerald-900">Sisa Cup Hari Ini (Akumulasi ke Besok)</h3>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase text-emerald-900">Hitungan Cup Hari Ini</h3>
+              <span class="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">Sisa → Cup Pagi Besok</span>
+            </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
+              <table class="w-full text-xs border-collapse min-w-[340px]">
                 <thead>
                   <tr class="text-stone-600 border-b border-emerald-200">
                     <th class="text-left py-1.5 pr-2 font-semibold">Ukuran</th>
-                    <th class="text-center py-1.5 px-1 font-semibold">Sisa Awal</th>
+                    <th class="text-center py-1.5 px-1 font-semibold text-emerald-900">Cup Pagi</th>
+                    <th class="text-center py-1.5 px-1 font-semibold text-sky-800">Cup Terjual</th>
                     <th class="text-center py-1.5 px-1 font-semibold text-rose-700">Cup Rusak</th>
-                    <th class="text-center py-1.5 pl-1 font-semibold text-emerald-800">Ke Besok</th>
+                    <th class="text-center py-1.5 pl-1 font-semibold text-emerald-800">Sisa Cup</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-emerald-100">
                   <tr>
                     <td class="py-2 pr-2 font-bold text-[#164e34]">18 oz</td>
                     <td class="py-2 px-1">
-                      <input type="number" min="0" step="1" value="0" id="sisaCup18" oninput="calcSales()" class="w-full text-center border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-bold bg-white focus:ring-2 focus:ring-[#1f6b48] outline-none" />
+                      <input type="number" min="0" step="1" value="0" id="sisaCup18" oninput="calcSales()" class="w-full text-center border border-emerald-200 rounded-lg px-1.5 py-1.5 text-sm font-bold bg-white focus:ring-2 focus:ring-[#1f6b48] outline-none" />
+                    </td>
+                    <td class="py-2 px-1 text-center">
+                      <span id="sold18" class="inline-block min-w-[42px] bg-sky-50 border border-sky-200 text-sky-900 font-extrabold text-sm px-2 py-1 rounded-lg">0</span>
                     </td>
                     <td class="py-2 px-1">
-                      <input type="number" min="0" step="1" value="0" id="rusakCup18" oninput="calcSales()" class="w-full text-center border border-rose-200 rounded-lg px-2 py-1.5 text-sm font-bold text-rose-700 bg-rose-50/60 focus:ring-2 focus:ring-rose-400 outline-none" />
+                      <input type="number" min="0" step="1" value="0" id="rusakCup18" oninput="calcSales()" class="w-full text-center border border-rose-200 rounded-lg px-1.5 py-1.5 text-sm font-bold text-rose-700 bg-rose-50/60 focus:ring-2 focus:ring-rose-400 outline-none" />
                     </td>
                     <td class="py-2 pl-1 text-center">
                       <span id="netSisa18" class="inline-block min-w-[44px] bg-emerald-100 text-[#164e34] font-extrabold text-sm px-2 py-1 rounded-lg">0</span>
@@ -231,10 +238,13 @@
                   <tr>
                     <td class="py-2 pr-2 font-bold text-teal-900">22 oz</td>
                     <td class="py-2 px-1">
-                      <input type="number" min="0" step="1" value="0" id="sisaCup22" oninput="calcSales()" class="w-full text-center border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-bold bg-white focus:ring-2 focus:ring-[#1f6b48] outline-none" />
+                      <input type="number" min="0" step="1" value="0" id="sisaCup22" oninput="calcSales()" class="w-full text-center border border-emerald-200 rounded-lg px-1.5 py-1.5 text-sm font-bold bg-white focus:ring-2 focus:ring-[#1f6b48] outline-none" />
+                    </td>
+                    <td class="py-2 px-1 text-center">
+                      <span id="sold22" class="inline-block min-w-[42px] bg-sky-50 border border-sky-200 text-sky-900 font-extrabold text-sm px-2 py-1 rounded-lg">0</span>
                     </td>
                     <td class="py-2 px-1">
-                      <input type="number" min="0" step="1" value="0" id="rusakCup22" oninput="calcSales()" class="w-full text-center border border-rose-200 rounded-lg px-2 py-1.5 text-sm font-bold text-rose-700 bg-rose-50/60 focus:ring-2 focus:ring-rose-400 outline-none" />
+                      <input type="number" min="0" step="1" value="0" id="rusakCup22" oninput="calcSales()" class="w-full text-center border border-rose-200 rounded-lg px-1.5 py-1.5 text-sm font-bold text-rose-700 bg-rose-50/60 focus:ring-2 focus:ring-rose-400 outline-none" />
                     </td>
                     <td class="py-2 pl-1 text-center">
                       <span id="netSisa22" class="inline-block min-w-[44px] bg-teal-100 text-teal-900 font-extrabold text-sm px-2 py-1 rounded-lg">0</span>
@@ -243,9 +253,8 @@
                 </tbody>
               </table>
             </div>
-            <p class="text-[11px] text-stone-600">
-              Terjual: <b id="sold18">0</b> cup (18 oz) & <b id="sold22">0</b> cup (22 oz).
-              Cup rusak otomatis mengurangi sisa yang dibawa ke besok.
+            <p id="cupWarningNote" class="text-[11px] text-stone-600">
+              Rumus: <b>Sisa Cup = Cup Pagi - Cup Terjual - Cup Rusak</b> (otomatis sinkron dengan Qty Terjual & akumulasi ke besok menjadi Cup Pagi).
             </p>
           </div>
 
@@ -292,7 +301,8 @@
                 <th class="text-left py-2.5 px-3 rounded-l-lg min-w-[140px]">ITEM BELANJA</th>
                 <th class="text-center py-2.5 px-2 w-24 sm:w-28">Qty (kg/pack)</th>
                 <th class="text-right py-2.5 px-2 w-32 sm:w-40">Harga Satuan (Rp)</th>
-                <th class="text-right py-2.5 px-3 w-28 sm:w-36 rounded-r-lg">Subtotal</th>
+                <th class="text-right py-2.5 px-3 w-28 sm:w-36">Subtotal</th>
+                <th class="text-center py-2.5 px-2 w-11 rounded-r-lg" title="Hapus Item">✕</th>
               </tr>
             </thead>
             <tbody id="expenseRows" class="divide-y divide-emerald-100"></tbody>
@@ -371,7 +381,7 @@
                 <th class="text-right py-2.5 px-3">Omzet</th>
                 <th class="text-right py-2.5 px-3">Total Belanja</th>
                 <th class="text-right py-2.5 px-3 profit-col hidden">Laba Bersih</th>
-                <th class="text-center py-2.5 px-3 rounded-r-lg">Sisa 18/22 oz</th>
+                <th class="text-center py-2.5 px-3 rounded-r-lg">Sisa Cup 18/22 oz</th>
               </tr>
             </thead>
             <tbody id="perfTableBody" class="divide-y divide-emerald-100"></tbody>
@@ -504,12 +514,10 @@
               class="absolute right-2.5 p-1.5 text-stone-400 hover:text-[#1b5e3f] rounded-lg hover:bg-emerald-100/70 transition"
               title="Lihat / Sembunyikan Password"
             >
-              <!-- Icon Eye (Tampil saat hidden) -->
               <svg id="eyeIconShow" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
               </svg>
-              <!-- Icon Eye Off (Tampil saat terlihat) -->
               <svg id="eyeIconHide" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
               </svg>
@@ -633,8 +641,35 @@
     var holidayRows = getRows(ss, 'Libur', ['tanggal']);
     var holidays = holidayRows.map(function(r) { return normalizeDate(r.tanggal); }).filter(Boolean);
 
-    var sales = getRows(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22','rusak_18','rusak_22'])
-      .map(function(r) { r.tanggal = normalizeDate(r.tanggal); return r; });
+    var sales = getRows(ss, 'Penjualan', [
+      'tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet',
+      'cup_pagi_18','cup_pagi_22','cup_terjual_18','cup_terjual_22',
+      'rusak_18','rusak_22','sisa_18','sisa_22'
+    ]).map(function(r) {
+      r.tanggal = normalizeDate(r.tanggal);
+      var terjual18 = (r.cup_terjual_18 !== '' && r.cup_terjual_18 != null) ? Number(r.cup_terjual_18) : (Number(r.regular) || 0);
+      var terjual22 = (r.cup_terjual_22 !== '' && r.cup_terjual_22 != null) ? Number(r.cup_terjual_22) : ((Number(r.jumbo) || 0) + (Number(r.jeruk) || 0) + (Number(r.lemon) || 0));
+      var pagi18 = (r.cup_pagi_18 !== '' && r.cup_pagi_18 != null) ? Number(r.cup_pagi_18) : (Number(r.sisa_18) || 0);
+      var pagi22 = (r.cup_pagi_22 !== '' && r.cup_pagi_22 != null) ? Number(r.cup_pagi_22) : (Number(r.sisa_22) || 0);
+      var rusak18 = Number(r.rusak_18) || 0;
+      var rusak22 = Number(r.rusak_22) || 0;
+      var sisa18 = (r.sisa_18 !== '' && r.sisa_18 != null && r.cup_pagi_18 !== '' && r.cup_pagi_18 != null)
+        ? Number(r.sisa_18)
+        : Math.max(0, pagi18 - terjual18 - rusak18);
+      var sisa22 = (r.sisa_22 !== '' && r.sisa_22 != null && r.cup_pagi_22 !== '' && r.cup_pagi_22 != null)
+        ? Number(r.sisa_22)
+        : Math.max(0, pagi22 - terjual22 - rusak22);
+
+      r.cup_pagi_18 = pagi18;
+      r.cup_pagi_22 = pagi22;
+      r.cup_terjual_18 = terjual18;
+      r.cup_terjual_22 = terjual22;
+      r.rusak_18 = rusak18;
+      r.rusak_22 = rusak22;
+      r.sisa_18 = sisa18;
+      r.sisa_22 = sisa22;
+      return r;
+    });
 
     var expenses = getRows(ss, 'Belanja', ['tanggal','karyawan','cabang','items_json','total_belanja','total_jualan','laba_bersih'])
       .map(function(r) {
@@ -666,13 +701,30 @@ function doPost(e) {
   var d = JSON.parse(e.postData.contents);
 
   if (d.action === 'saveSale') {
-    var sh = getOrCreate(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22','rusak_18','rusak_22']);
-    var rowData = [d.tanggal, d.karyawan, d.cabang, d.regular, d.jumbo, d.jeruk, d.lemon, d.total_omzet, d.sisa_18, d.sisa_22, d.rusak_18 || 0, d.rusak_22 || 0];
+    var headers = [
+      'tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet',
+      'cup_pagi_18','cup_pagi_22','cup_terjual_18','cup_terjual_22',
+      'rusak_18','rusak_22','sisa_18','sisa_22'
+    ];
+    var sh = getOrCreate(ss, 'Penjualan', headers);
+    var rowData = [
+      d.tanggal, d.karyawan, d.cabang,
+      d.regular || 0, d.jumbo || 0, d.jeruk || 0, d.lemon || 0, d.total_omzet || 0,
+      d.cup_pagi_18 || 0, d.cup_pagi_22 || 0,
+      d.cup_terjual_18 || 0, d.cup_terjual_22 || 0,
+      d.rusak_18 || 0, d.rusak_22 || 0,
+      d.sisa_18 || 0, d.sisa_22 || 0
+    ];
     upsertByDateAndCabang(sh, d.tanggal, d.cabang, 0, 2, rowData);
     return jsonRes({ status: 'ok' });
   }
   if (d.action === 'deleteSale') {
-    var sh = getOrCreate(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22','rusak_18','rusak_22']);
+    var headers = [
+      'tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet',
+      'cup_pagi_18','cup_pagi_22','cup_terjual_18','cup_terjual_22',
+      'rusak_18','rusak_22','sisa_18','sisa_22'
+    ];
+    var sh = getOrCreate(ss, 'Penjualan', headers);
     deleteByDateAndCabang(sh, d.tanggal, d.cabang, 0, 2);
     return jsonRes({ status: 'ok' });
   }
@@ -872,7 +924,7 @@ function jsonRes(o) {
       }
     }
 
-    // ==================== POP-UP KONFIRMASI ANIMASI (PENGGANTI confirm()) ====================
+    // ==================== POP-UP KONFIRMASI ANIMASI ====================
     function showConfirmModal(options, onConfirm) {
       confirmCallback = onConfirm;
       const modal = document.getElementById('confirmModal');
@@ -917,7 +969,7 @@ function jsonRes(o) {
       if (typeof cb === 'function') cb();
     }
 
-    // ==================== POP-UP EDIT TIM ANIMASI (PENGGANTI prompt()) ====================
+    // ==================== POP-UP EDIT TIM ANIMASI ====================
     function openEditTeamModal(item) {
       editingTeamId = item.id;
       document.getElementById('editTeamTitle').textContent = item.tipe === 'karyawan' ? 'Edit Data Karyawan' : 'Edit Nama Cabang';
@@ -1031,7 +1083,7 @@ function jsonRes(o) {
       }
     }
 
-    // ==================== PWA INSTALL (DIRECT DESKTOP INSTALL) ====================
+    // ==================== PWA INSTALL ====================
     function isAppInstalledMode() {
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     }
@@ -1372,7 +1424,7 @@ function jsonRes(o) {
         });
     }
 
-    // ==================== TOMBOL LIBUR & NOTIFIKASI LONCENG (DARI TANGGAL 1) ====================
+    // ==================== TOMBOL LIBUR & NOTIFIKASI LONCENG ====================
     function updateHolidayBtnUI() {
       const date = document.getElementById('salesDate').value;
       const btn = document.getElementById('holidayBtn');
@@ -1515,12 +1567,27 @@ function jsonRes(o) {
       document.getElementById('notifModal').classList.remove('flex');
     }
 
-    // ==================== TAB 1 LOGIC ====================
+    // ==================== TAB 1 LOGIC (HITUNGAN CUP HARI INI) ====================
+    function getSaleCupMetrics(saleObj, size) {
+      if (!saleObj) return { pagi: 0, terjual: 0, rusak: 0, sisa: 0 };
+      const terjualDefault = size === 18
+        ? (Number(saleObj.regular) || 0)
+        : ((Number(saleObj.jumbo) || 0) + (Number(saleObj.jeruk) || 0) + (Number(saleObj.lemon) || 0));
+      const terjual = (saleObj[`cup_terjual_${size}`] !== undefined && saleObj[`cup_terjual_${size}`] !== '')
+        ? Number(saleObj[`cup_terjual_${size}`]) || 0
+        : terjualDefault;
+      const rusak = Number(saleObj[`rusak_${size}`]) || 0;
+      const pagi = (saleObj[`cup_pagi_${size}`] !== undefined && saleObj[`cup_pagi_${size}`] !== '')
+        ? Number(saleObj[`cup_pagi_${size}`]) || 0
+        : (Number(saleObj[`sisa_${size}`]) || 0);
+      const sisa = (saleObj[`sisa_${size}`] !== undefined && saleObj[`sisa_${size}`] !== '' && saleObj[`cup_pagi_${size}`] !== undefined && saleObj[`cup_pagi_${size}`] !== '')
+        ? Math.max(0, Number(saleObj[`sisa_${size}`]) || 0)
+        : Math.max(0, pagi - terjual - rusak);
+      return { pagi, terjual, rusak, sisa };
+    }
+
     function getNetSisa(saleObj, size) {
-      if (!saleObj) return 0;
-      const sisa = Number(size === 18 ? saleObj.sisa_18 : saleObj.sisa_22) || 0;
-      const rusak = Number(size === 18 ? saleObj.rusak_18 : saleObj.rusak_22) || 0;
-      return Math.max(0, sisa - rusak);
+      return getSaleCupMetrics(saleObj, size).sisa;
     }
 
     function onSalesDateOrFilterChange() {
@@ -1546,10 +1613,14 @@ function jsonRes(o) {
       ['regular', 'jumbo', 'jeruk', 'lemon'].forEach(k => {
         document.getElementById(`qty_${k}`).value = existing ? (existing[k] || 0) : 0;
       });
-      document.getElementById('sisaCup18').value = existing ? (existing.sisa_18 || 0) : prevNet18;
-      document.getElementById('sisaCup22').value = existing ? (existing.sisa_22 || 0) : prevNet22;
-      document.getElementById('rusakCup18').value = existing ? (existing.rusak_18 || 0) : 0;
-      document.getElementById('rusakCup22').value = existing ? (existing.rusak_22 || 0) : 0;
+
+      const m18 = getSaleCupMetrics(existing, 18);
+      const m22 = getSaleCupMetrics(existing, 22);
+
+      document.getElementById('sisaCup18').value = existing ? m18.pagi : prevNet18;
+      document.getElementById('sisaCup22').value = existing ? m22.pagi : prevNet22;
+      document.getElementById('rusakCup18').value = existing ? m18.rusak : 0;
+      document.getElementById('rusakCup22').value = existing ? m22.rusak : 0;
 
       updateHolidayBtnUI();
       calcSales();
@@ -1575,7 +1646,6 @@ function jsonRes(o) {
         document.getElementById('rusakCup22').value = 0;
         calcSales();
 
-        // Hapus dari state lokal & localStorage
         state.sales = state.sales.filter(s => !(String(s.tanggal).slice(0, 10) === tanggal && s.cabang === cabang));
         localStorage.setItem('esteh_sales', JSON.stringify(state.sales));
 
@@ -1610,23 +1680,48 @@ function jsonRes(o) {
       document.getElementById('sub_jeruk').textContent = formatRp(sJer);
       document.getElementById('sub_lemon').textContent = formatRp(sLem);
 
-      const sisa18 = parseInt(document.getElementById('sisaCup18').value) || 0;
-      const sisa22 = parseInt(document.getElementById('sisaCup22').value) || 0;
+      const pagi18 = parseInt(document.getElementById('sisaCup18').value) || 0;
+      const pagi22 = parseInt(document.getElementById('sisaCup22').value) || 0;
       const rusak18 = parseInt(document.getElementById('rusakCup18').value) || 0;
       const rusak22 = parseInt(document.getElementById('rusakCup22').value) || 0;
 
-      document.getElementById('netSisa18').textContent = Math.max(0, sisa18 - rusak18);
-      document.getElementById('netSisa22').textContent = Math.max(0, sisa22 - rusak22);
-
       const sold18 = qReg;
       const sold22 = qJum + qJer + qLem;
-      const total = sReg + sJum + sJer + sLem;
+
+      const rawSisa18 = pagi18 - sold18 - rusak18;
+      const rawSisa22 = pagi22 - sold22 - rusak22;
+
+      const netSisa18 = Math.max(0, rawSisa18);
+      const netSisa22 = Math.max(0, rawSisa22);
 
       document.getElementById('sold18').textContent = sold18;
       document.getElementById('sold22').textContent = sold22;
+      document.getElementById('netSisa18').textContent = netSisa18;
+      document.getElementById('netSisa22').textContent = netSisa22;
+
+      const warnEl = document.getElementById('cupWarningNote');
+      if (rawSisa18 < 0 || rawSisa22 < 0) {
+        const msgs = [];
+        if (rawSisa18 < 0) msgs.push(`18 oz kurang ${Math.abs(rawSisa18)} cup`);
+        if (rawSisa22 < 0) msgs.push(`22 oz kurang ${Math.abs(rawSisa22)} cup`);
+        warnEl.className = 'text-[11px] text-rose-700 font-semibold';
+        warnEl.textContent = `⚠️ Perhatian: ${msgs.join(' & ')} dari Cup Pagi (Sisa Cup dibulatkan ke 0).`;
+      } else {
+        warnEl.className = 'text-[11px] text-stone-600';
+        warnEl.innerHTML = 'Rumus: <b>Sisa Cup = Cup Pagi - Cup Terjual - Cup Rusak</b> (otomatis sinkron dengan Qty Terjual & akumulasi ke besok menjadi Cup Pagi).';
+      }
+
+      const total = sReg + sJum + sJer + sLem;
       document.getElementById('totalCupDisplay').textContent = sold18 + sold22;
       document.getElementById('totalJualanDisplay').textContent = formatRp(total);
-      return total;
+
+      return {
+        total,
+        pagi18, pagi22,
+        sold18, sold22,
+        rusak18, rusak22,
+        netSisa18, netSisa22
+      };
     }
 
     function saveSales() {
@@ -1634,9 +1729,9 @@ function jsonRes(o) {
       const originalText = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `<span class="inline-block animate-spin">⏳</span> Menyimpan...`;
-      showStatusModal('⏳', 'Menyimpan Penjualan...', 'Sedang menyimpan data penjualan ke Google Sheet.', 'loading');
+      showStatusModal('⏳', 'Menyimpan Penjualan...', 'Sedang menyimpan data penjualan & hitungan cup ke Google Sheet.', 'loading');
 
-      const total = calcSales();
+      const calc = calcSales();
       const payload = {
         action: 'saveSale',
         tanggal: document.getElementById('salesDate').value,
@@ -1646,11 +1741,15 @@ function jsonRes(o) {
         jumbo: parseInt(document.getElementById('qty_jumbo').value) || 0,
         jeruk: parseInt(document.getElementById('qty_jeruk').value) || 0,
         lemon: parseInt(document.getElementById('qty_lemon').value) || 0,
-        total_omzet: total,
-        sisa_18: parseInt(document.getElementById('sisaCup18').value) || 0,
-        sisa_22: parseInt(document.getElementById('sisaCup22').value) || 0,
-        rusak_18: parseInt(document.getElementById('rusakCup18').value) || 0,
-        rusak_22: parseInt(document.getElementById('rusakCup22').value) || 0
+        total_omzet: calc.total,
+        cup_pagi_18: calc.pagi18,
+        cup_pagi_22: calc.pagi22,
+        cup_terjual_18: calc.sold18,
+        cup_terjual_22: calc.sold22,
+        rusak_18: calc.rusak18,
+        rusak_22: calc.rusak22,
+        sisa_18: calc.netSisa18,
+        sisa_22: calc.netSisa22
       };
 
       const idx = state.sales.findIndex(s => String(s.tanggal).slice(0, 10) === payload.tanggal && s.cabang === payload.cabang);
@@ -1666,7 +1765,7 @@ function jsonRes(o) {
           btn.innerHTML = originalText;
           syncExpenseFromSales();
           updateNotifBadge();
-          showStatusModal('✅', 'Tersimpan!', 'Data penjualan berhasil disimpan & disinkronkan ke Sheet.', 'success', 2200);
+          showStatusModal('✅', 'Tersimpan!', 'Data penjualan & hitungan cup berhasil disimpan ke Sheet.', 'success', 2200);
         }, 550);
       });
     }
@@ -1675,6 +1774,30 @@ function jsonRes(o) {
     function onPriceInputFormat(input) {
       input.value = formatDot(input.value);
       calcExpenses();
+    }
+
+    function removeExpenseRow(btn) {
+      const tr = btn.closest('tr');
+      if (!tr) return;
+      const tbody = document.getElementById('expenseRows');
+      const itemName = (tr.querySelector('.exp-name')?.value || '').trim() || 'item ini';
+      const removeNow = () => {
+        tr.remove();
+        if (tbody.children.length === 0) {
+          addExpenseRow('', 0, 0);
+        }
+        calcExpenses();
+      };
+      if (tbody.children.length <= 1) {
+        removeNow();
+        return;
+      }
+      showConfirmModal({
+        icon: '✕',
+        title: 'Hapus Item Belanja?',
+        message: `Hapus "${itemName}" dari daftar belanja hari ini?`,
+        confirmText: 'Ya, Hapus'
+      }, removeNow);
     }
 
     function addExpenseRow(name = '', qty = 0, price = 0) {
@@ -1692,6 +1815,9 @@ function jsonRes(o) {
           <input type="text" inputmode="numeric" value="${formatDot(price)}" oninput="onPriceInputFormat(this)" class="exp-price w-full text-right border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-medium bg-white" />
         </td>
         <td class="py-2.5 px-3 text-right font-semibold text-stone-700 exp-sub whitespace-nowrap">Rp 0</td>
+        <td class="py-2.5 px-2 text-center align-middle">
+          <button type="button" onclick="removeExpenseRow(this)" class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 transition font-bold text-xs" title="Hapus Item">✕</button>
+        </td>
       `;
       tbody.appendChild(tr);
       calcExpenses();
@@ -1712,7 +1838,6 @@ function jsonRes(o) {
         DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0));
         calcExpenses();
 
-        // Hapus dari state lokal & localStorage
         state.expenses = state.expenses.filter(e => !(String(e.tanggal).slice(0, 10) === tanggal && e.cabang === cabang));
         localStorage.setItem('esteh_expenses', JSON.stringify(state.expenses));
 
@@ -1853,7 +1978,6 @@ function jsonRes(o) {
 
       const rows = filtered.map(s => ({ isHoliday: false, tanggal: String(s.tanggal).slice(0, 10), data: s }));
 
-      // Masukkan tanggal Libur dalam rentang filter agar muncul di Rekap Harian
       const salesDatesSet = new Set(filtered.map(s => String(s.tanggal).slice(0, 10)));
       state.holidays.forEach(tglRaw => {
         const tgl = String(tglRaw).slice(0, 10);
@@ -1903,12 +2027,10 @@ function jsonRes(o) {
         sumBelanja += totalBelanja;
         sumLaba += laba;
 
-        const net18 = getNetSisa(s, 18);
-        const net22 = getNetSisa(s, 22);
-        const rusak18 = Number(s.rusak_18 || 0);
-        const rusak22 = Number(s.rusak_22 || 0);
-        const rusakNote = (rusak18 > 0 || rusak22 > 0)
-          ? `<div class="text-[10px] text-rose-600 font-semibold">Rusak: ${rusak18}/${rusak22}</div>`
+        const m18 = getSaleCupMetrics(s, 18);
+        const m22 = getSaleCupMetrics(s, 22);
+        const rusakNote = (m18.rusak > 0 || m22.rusak > 0)
+          ? `<div class="text-[10px] text-rose-600 font-semibold">Rusak: ${m18.rusak}/${m22.rusak}</div>`
           : '';
 
         return `
@@ -1923,7 +2045,7 @@ function jsonRes(o) {
           <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${formatRp(totalBelanja)}</td>
           <td class="py-2.5 px-3 text-right font-bold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'} profit-col ${state.showProfit ? '' : 'hidden'}">${formatRp(laba)}</td>
           <td class="py-2.5 px-3 text-center">
-            <span class="font-bold text-stone-800">${net18} / ${net22}</span>
+            <span class="font-bold text-stone-800">${m18.sisa} / ${m22.sisa}</span>
             ${rusakNote}
           </td>
         </tr>`;
