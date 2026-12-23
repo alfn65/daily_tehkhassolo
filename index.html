@@ -381,7 +381,7 @@
                 <th class="text-right py-2.5 px-3">Omzet</th>
                 <th class="text-right py-2.5 px-3">Total Belanja</th>
                 <th class="text-right py-2.5 px-3 profit-col hidden">Laba Bersih</th>
-                <th class="text-center py-2.5 px-3 rounded-r-lg">Sisa Cup 18/22 oz</th>
+                <th class="text-center py-2.5 px-3 rounded-r-lg">Cup Terjual 18/22 oz</th>
               </tr>
             </thead>
             <tbody id="perfTableBody" class="divide-y divide-emerald-100"></tbody>
@@ -416,6 +416,43 @@
             <button onclick="addTeamItem('cabang')" class="emerald-btn text-white text-sm font-semibold px-4 py-2 rounded-lg shrink-0">Tambah</button>
           </div>
           <ul id="cabangList" class="divide-y divide-emerald-100 text-sm"></ul>
+        </div>
+      </div>
+
+      <!-- Catatan Harian & Rumus Penjualan -->
+      <div class="glass-card rounded-2xl shadow-lg border border-emerald-200/80 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100">
+          <div>
+            <h2 class="text-base font-extrabold text-[#164e34]">Catatan Harian & Audit Penjualan</h2>
+            <p class="text-xs text-stone-600 mt-0.5">
+              Rumus: <b>1 liter (qty) teh = 4 cup</b> | Rata-rata harga <b>Rp 3.500/cup</b> × total cup terjual, dibandingkan dengan total belanja bahan.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="auditStart" onchange="renderDailyAudit()" class="border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs bg-emerald-50/60" />
+            <span class="text-xs text-stone-400">s/d</span>
+            <input type="date" id="auditEnd" onchange="renderDailyAudit()" class="border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs bg-emerald-50/60" />
+            <select id="auditCabang" onchange="renderDailyAudit()" class="border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs bg-emerald-50/60"></select>
+          </div>
+        </div>
+
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full min-w-[760px] text-xs border-collapse">
+            <thead>
+              <tr class="bg-[#1b5e3f] text-white uppercase">
+                <th class="text-left py-2.5 px-3 rounded-l-lg">Tanggal</th>
+                <th class="text-left py-2.5 px-3">Cabang</th>
+                <th class="text-center py-2.5 px-2">Qty Teh (L)</th>
+                <th class="text-center py-2.5 px-2">Est. Cup (×4)</th>
+                <th class="text-center py-2.5 px-2">Cup Terjual</th>
+                <th class="text-right py-2.5 px-3">Est. Penjualan (×3.500)</th>
+                <th class="text-right py-2.5 px-3">Total Belanja</th>
+                <th class="text-right py-2.5 px-3">Selisih</th>
+                <th class="text-center py-2.5 px-3 rounded-r-lg">Status</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody" class="divide-y divide-emerald-100"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -863,6 +900,7 @@ function jsonRes(o) {
     let chartInstance = null;
     let deferredPrompt = null;
     let passwordCallback = null;
+    let expectedPassword = '1222';
     let confirmCallback = null;
     let editingTeamId = null;
     let statusAutoCloseTimer = null;
@@ -1019,8 +1057,9 @@ function jsonRes(o) {
     }
 
     // ==================== CUSTOM PASSWORD MODAL ====================
-    function requestPassword(title, desc, onSuccess) {
+    function requestPassword(title, desc, onSuccess, requiredPass = '1222') {
       passwordCallback = onSuccess;
+      expectedPassword = requiredPass;
       document.getElementById('passwordModalTitle').textContent = title || 'Verifikasi Akses';
       document.getElementById('passwordModalDesc').textContent = desc || 'Masukkan password admin untuk melanjutkan.';
       const input = document.getElementById('passwordModalInput');
@@ -1046,6 +1085,7 @@ function jsonRes(o) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
       passwordCallback = null;
+      expectedPassword = '1222';
     }
 
     function togglePasswordVisibility() {
@@ -1068,7 +1108,7 @@ function jsonRes(o) {
       e.preventDefault();
       const input = document.getElementById('passwordModalInput');
       const val = input.value;
-      if (val === '1222') {
+      if (val === expectedPassword) {
         const cb = passwordCallback;
         closePasswordModal();
         if (typeof cb === 'function') cb();
@@ -1282,9 +1322,12 @@ function jsonRes(o) {
       document.getElementById('salesDate').value = todayISO();
       document.getElementById('expDate').value = todayISO();
       document.getElementById('perfEnd').value = todayISO();
+      document.getElementById('auditEnd').value = todayISO();
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
-      document.getElementById('perfStart').value = weekAgo.toISOString().split('T')[0];
+      const weekAgoISO = weekAgo.toISOString().split('T')[0];
+      document.getElementById('perfStart').value = weekAgoISO;
+      document.getElementById('auditStart').value = weekAgoISO;
 
       renderPriceLabels();
       updateProfitToggleBtnUI();
@@ -1293,6 +1336,7 @@ function jsonRes(o) {
       renderTeamLists();
       onSalesDateOrFilterChange();
       syncExpenseFromSales();
+      renderDailyAudit();
       updateNotifBadge();
 
       const savedTab = localStorage.getItem('esteh_active_tab');
@@ -1362,7 +1406,7 @@ function jsonRes(o) {
       if (tabId === 'tab-team') {
         requestPassword('Akses Kelola Tim', 'Masukkan password untuk membuka menu Kelola Tim.', () => {
           activateTabUI(tabId);
-        });
+        }, '1222');
         return;
       }
       activateTabUI(tabId);
@@ -1385,6 +1429,7 @@ function jsonRes(o) {
 
       if (tabId === 'tab-expense') syncExpenseFromSales();
       if (tabId === 'tab-perf') renderPerformance();
+      if (tabId === 'tab-team') renderDailyAudit();
     }
 
     // ==================== REFRESH DATA DENGAN ANIMASI POP-UP ====================
@@ -1455,6 +1500,7 @@ function jsonRes(o) {
       updateHolidayBtnUI();
       updateNotifBadge();
       renderPerformance();
+      renderDailyAudit();
     }
 
     function getMissingReportDates() {
@@ -1658,6 +1704,7 @@ function jsonRes(o) {
         Promise.resolve(req).finally(() => {
           syncExpenseFromSales();
           renderPerformance();
+          renderDailyAudit();
           updateNotifBadge();
           showStatusModal('🗑️', 'Data Direset', `Data penjualan tanggal ${tanggal} (${cabang}) berhasil direset & dihapus dari Google Sheet.`, 'reset', 2000);
         });
@@ -1764,6 +1811,7 @@ function jsonRes(o) {
           btn.disabled = false;
           btn.innerHTML = originalText;
           syncExpenseFromSales();
+          renderDailyAudit();
           updateNotifBadge();
           showStatusModal('✅', 'Tersimpan!', 'Data penjualan & hitungan cup berhasil disimpan ke Sheet.', 'success', 2200);
         }, 550);
@@ -1849,6 +1897,7 @@ function jsonRes(o) {
 
         Promise.resolve(req).finally(() => {
           renderPerformance();
+          renderDailyAudit();
           showStatusModal('🗑️', 'Data Direset', `Data belanja tanggal ${tanggal} (${cabang}) berhasil direset & dihapus dari Google Sheet.`, 'reset', 2000);
         });
       });
@@ -1930,6 +1979,7 @@ function jsonRes(o) {
           btn.disabled = false;
           btn.innerHTML = originalText;
           renderPerformance();
+          renderDailyAudit();
           showStatusModal('✅', 'Tersimpan!', 'Belanja bahan baku & laba bersih berhasil disimpan ke Sheet.', 'success', 2200);
         }, 550);
       });
@@ -1950,7 +2000,7 @@ function jsonRes(o) {
           updateProfitToggleBtnUI();
           renderPerformance();
           if (state.gasUrl) postToSheet({ action: 'saveShowProfit', showProfit: true });
-        });
+        }, 'hihu');
         return;
       } else {
         state.showProfit = false;
@@ -1994,7 +2044,7 @@ function jsonRes(o) {
         el.classList.toggle('hidden', !state.showProfit);
       });
 
-      let sumOmzet = 0, sumBelanja = 0, sumLaba = 0;
+      let sumOmzet = 0, sumBelanja = 0, sumLaba = 0, sumSold18 = 0, sumSold22 = 0;
 
       const tbody = document.getElementById('perfTableBody');
       tbody.innerHTML = rows.length ? rows.map(item => {
@@ -2029,9 +2079,8 @@ function jsonRes(o) {
 
         const m18 = getSaleCupMetrics(s, 18);
         const m22 = getSaleCupMetrics(s, 22);
-        const rusakNote = (m18.rusak > 0 || m22.rusak > 0)
-          ? `<div class="text-[10px] text-rose-600 font-semibold">Rusak: ${m18.rusak}/${m22.rusak}</div>`
-          : '';
+        sumSold18 += m18.terjual;
+        sumSold22 += m22.terjual;
 
         return `
         <tr class="${isAlsoHoliday ? 'bg-amber-50/40' : ''}">
@@ -2045,8 +2094,8 @@ function jsonRes(o) {
           <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${formatRp(totalBelanja)}</td>
           <td class="py-2.5 px-3 text-right font-bold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'} profit-col ${state.showProfit ? '' : 'hidden'}">${formatRp(laba)}</td>
           <td class="py-2.5 px-3 text-center">
-            <span class="font-bold text-stone-800">${m18.sisa} / ${m22.sisa}</span>
-            ${rusakNote}
+            <span class="font-bold text-stone-800">${m18.terjual} / ${m22.terjual}</span>
+            <div class="text-[10px] text-sky-700 font-semibold">Total: ${m18.terjual + m22.terjual} cup</div>
           </td>
         </tr>`;
       }).join('') : `<tr><td colspan="7" class="py-6 text-center text-stone-400">Belum ada data pada filter ini.</td></tr>`;
@@ -2058,7 +2107,7 @@ function jsonRes(o) {
           <td class="py-2.5 px-3 text-right text-[#164e34]">${formatRp(sumOmzet)}</td>
           <td class="py-2.5 px-3 text-right text-amber-900">${formatRp(sumBelanja)}</td>
           <td class="py-2.5 px-3 text-right ${sumLaba >= 0 ? 'text-emerald-800' : 'text-red-700'} profit-col ${state.showProfit ? '' : 'hidden'}">${formatRp(sumLaba)}</td>
-          <td class="py-2.5 px-3 text-center text-stone-400">-</td>
+          <td class="py-2.5 px-3 text-center text-sky-900">${sumSold18} / ${sumSold22}</td>
         </tr>` : '';
 
       const grouped = {};
@@ -2089,7 +2138,7 @@ function jsonRes(o) {
       });
     }
 
-    // ==================== TAB 4 LOGIC ====================
+    // ==================== TAB 4 LOGIC & CATATAN HARIAN AUDIT ====================
     function renderTeamDropdowns() {
       const karyawan = state.team.filter(t => t.tipe === 'karyawan');
       const cabang = state.team.filter(t => t.tipe === 'cabang');
@@ -2109,6 +2158,7 @@ function jsonRes(o) {
 
       document.getElementById('perfKaryawan').innerHTML = `<option value="ALL">Semua Karyawan</option>` + karyawan.map(k => `<option value="${k.nama}">${k.nama}</option>`).join('');
       document.getElementById('perfCabang').innerHTML = `<option value="ALL">Semua Cabang</option>` + cabang.map(c => `<option value="${c.nama}">${c.nama}</option>`).join('');
+      document.getElementById('auditCabang').innerHTML = `<option value="ALL">Semua Cabang</option>` + cabang.map(c => `<option value="${c.nama}">${c.nama}</option>`).join('');
     }
 
     function renderTeamLists() {
@@ -2137,6 +2187,96 @@ function jsonRes(o) {
           </div>
         </li>
       `).join('');
+    }
+
+    function renderDailyAudit() {
+      const tbody = document.getElementById('auditTableBody');
+      if (!tbody) return;
+
+      const start = document.getElementById('auditStart').value;
+      const end = document.getElementById('auditEnd').value;
+      const cabangFilter = document.getElementById('auditCabang').value;
+
+      const keysMap = new Map();
+
+      state.sales.forEach(s => {
+        const tgl = String(s.tanggal).slice(0, 10);
+        if (start && tgl < start) return;
+        if (end && tgl > end) return;
+        if (cabangFilter !== 'ALL' && s.cabang !== cabangFilter) return;
+        const key = `${tgl}__${s.cabang}`;
+        keysMap.set(key, { tanggal: tgl, cabang: s.cabang });
+      });
+
+      state.expenses.forEach(e => {
+        const tgl = String(e.tanggal).slice(0, 10);
+        if (start && tgl < start) return;
+        if (end && tgl > end) return;
+        if (cabangFilter !== 'ALL' && e.cabang !== cabangFilter) return;
+        const key = `${tgl}__${e.cabang}`;
+        if (!keysMap.has(key)) keysMap.set(key, { tanggal: tgl, cabang: e.cabang });
+      });
+
+      const entries = Array.from(keysMap.values()).sort((a, b) => {
+        const cmpDate = b.tanggal.localeCompare(a.tanggal);
+        return cmpDate !== 0 ? cmpDate : a.cabang.localeCompare(b.cabang);
+      });
+
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-stone-400">Belum ada data catatan harian pada filter tanggal ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(({ tanggal, cabang }) => {
+        const sale = state.sales.find(s => String(s.tanggal).slice(0, 10) === tanggal && s.cabang === cabang);
+        const exp = state.expenses.find(e => String(e.tanggal).slice(0, 10) === tanggal && e.cabang === cabang);
+
+        const m18 = getSaleCupMetrics(sale, 18);
+        const m22 = getSaleCupMetrics(sale, 22);
+        const totalCupTerjual = m18.terjual + m22.terjual;
+
+        const qtyTeh = (exp && Array.isArray(exp.items))
+          ? exp.items
+              .filter(it => String(it.nama || '').toLowerCase().includes('teh'))
+              .reduce((acc, it) => acc + (Number(it.qty) || 0), 0)
+          : 0;
+
+        const estCupFromTeh = qtyTeh * 4;
+        const estPenjualan = totalCupTerjual * 3500;
+        const totalBelanja = exp ? Number(exp.total_belanja || 0) : 0;
+        const selisih = estPenjualan - totalBelanja;
+
+        const isBelanjaLebihBesar = totalBelanja > estPenjualan;
+        const isSesuai = !isBelanjaLebihBesar && (estCupFromTeh === 0 || totalCupTerjual >= estCupFromTeh);
+
+        let statusHtml = '';
+        if (isBelanjaLebihBesar) {
+          statusHtml = `<span class="inline-flex items-center gap-1 bg-rose-100 text-rose-800 border border-rose-300 font-bold text-[11px] px-2 py-0.5 rounded-full">⚠️ Tidak Sesuai</span>`;
+        } else if (isSesuai) {
+          statusHtml = `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[11px] px-2 py-0.5 rounded-full">✅ Sesuai</span>`;
+        } else {
+          statusHtml = `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] px-2 py-0.5 rounded-full">ℹ️ Cek Cup</span>`;
+        }
+
+        const selisihLabel = selisih < 0
+          ? `<span class="text-rose-600 font-bold">Kurang ${formatRp(Math.abs(selisih))}</span>`
+          : `<span class="text-emerald-700 font-bold">Lebih ${formatRp(selisih)}</span>`;
+
+        return `
+        <tr class="${isBelanjaLebihBesar ? 'bg-rose-50/70' : ''}">
+          <td class="py-2.5 px-3 font-semibold whitespace-nowrap">
+            ${isBelanjaLebihBesar ? '<span class="mr-1" title="Total belanja bahan lebih besar dari estimasi penjualan">⚠️</span>' : ''}${tanggal}
+          </td>
+          <td class="py-2.5 px-3">${cabang}</td>
+          <td class="py-2.5 px-2 text-center font-semibold">${qtyTeh}</td>
+          <td class="py-2.5 px-2 text-center text-stone-600">${estCupFromTeh} cup</td>
+          <td class="py-2.5 px-2 text-center font-bold text-sky-900">${totalCupTerjual} cup</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-[#1b5e3f]">${formatRp(estPenjualan)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${formatRp(totalBelanja)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${selisihLabel}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusHtml}</td>
+        </tr>`;
+      }).join('');
     }
 
     function addTeamItem(tipe) {
@@ -2176,6 +2316,7 @@ function jsonRes(o) {
       localStorage.setItem('esteh_team', JSON.stringify(state.team));
       renderTeamDropdowns();
       renderTeamLists();
+      renderDailyAudit();
       if (state.gasUrl) postToSheet({ action: 'saveTeam', list: state.team });
     }
 
@@ -2194,7 +2335,7 @@ function jsonRes(o) {
         updateShareLinkPreview();
         document.getElementById('settingsModal').classList.remove('hidden');
         document.getElementById('settingsModal').classList.add('flex');
-      });
+      }, '1222');
     }
 
     function closeSettings() {
@@ -2247,6 +2388,7 @@ function jsonRes(o) {
           onSalesDateOrFilterChange();
           syncExpenseFromSales();
           renderPerformance();
+          renderDailyAudit();
           updateNotifBadge();
         });
     }
