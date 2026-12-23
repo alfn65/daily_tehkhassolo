@@ -36,7 +36,7 @@
     }
     input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
 
-    /* Animasi Modal Password */
+    /* Animasi Modal Password & Notifikasi Pop-up */
     @keyframes modalPopIn {
       0% { opacity: 0; transform: scale(0.88) translateY(16px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -146,7 +146,7 @@
           <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 text-xs text-emerald-950 font-medium">
             📦 Sisa Cup Kemarin — <b>18 oz:</b> <span id="prevSisa18">0</span> pcs | <b>22 oz:</b> <span id="prevSisa22">0</span> pcs
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button id="holidayBtn" onclick="toggleHolidayDate()" class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg transition">
               🏖️ Libur
             </button>
@@ -224,9 +224,14 @@
               <div class="text-3xl font-extrabold mt-1" id="totalJualanDisplay">Rp 0</div>
               <div class="text-xs text-emerald-100 mt-1">Total Cup Terjual: <b id="totalCupDisplay">0</b> cup</div>
             </div>
-            <button onclick="saveSales()" class="mt-4 w-full bg-white hover:bg-emerald-50 text-[#164e34] font-extrabold py-2.5 rounded-xl shadow transition text-sm">
-              💾 Simpan Penjualan ke Sheet
-            </button>
+            <div class="mt-4 space-y-2">
+              <button onclick="resetSalesForm()" class="w-full text-xs font-semibold bg-rose-50/95 hover:bg-rose-100 text-rose-700 border border-rose-200 py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+                🗑️ Reset Data
+              </button>
+              <button id="saveSalesBtn" onclick="saveSales()" class="w-full bg-white hover:bg-emerald-50 text-[#164e34] font-extrabold py-2.5 rounded-xl shadow transition text-sm flex items-center justify-center gap-2">
+                💾 Simpan Penjualan ke Sheet
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -238,7 +243,6 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100">
           <div>
             <h2 class="text-base font-extrabold text-[#164e34]">Input Belanja Bahan Baku Harian</h2>
-            <p class="text-xs text-stone-600">Qty bisa desimal (contoh: 1,5), Harga Satuan otomatis pakai titik ribuan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="date" id="expDate" onchange="syncExpenseFromSales()" class="border border-emerald-200 rounded-lg px-3 py-1.5 text-sm bg-emerald-50/60" />
@@ -284,7 +288,10 @@
           </div>
         </div>
 
-        <button onclick="saveExpenses()" class="mt-4 w-full emerald-btn text-white font-bold py-2.5 rounded-xl shadow transition text-sm">
+        <button onclick="resetExpenseForm()" class="mt-4 w-full text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+          🗑️ Reset Data
+        </button>
+        <button id="saveExpensesBtn" onclick="saveExpenses()" class="mt-2 w-full emerald-btn text-white font-bold py-2.5 rounded-xl shadow transition text-sm flex items-center justify-center gap-2">
           💾 Simpan Belanja & Laba Bersih ke Sheet
         </button>
       </div>
@@ -374,6 +381,20 @@
 
   </main>
 
+  <!-- Modal Status Animasi (Untuk Pop-up Refresh, Simpan, Reset, dll) -->
+  <div id="statusModal" class="fixed inset-0 bg-emerald-950/55 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+    <div id="statusCard" class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-emerald-100 animate-modal-pop text-center">
+      <div id="statusIconWrap" class="w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-emerald-50">
+        <span id="statusIcon" class="inline-block">✅</span>
+      </div>
+      <h3 id="statusTitle" class="text-base font-extrabold text-[#164e34]">Berhasil!</h3>
+      <p id="statusMessage" class="text-xs text-stone-600 mt-1 leading-relaxed">Data berhasil diproses.</p>
+      <button onclick="closeStatusModal()" id="statusCloseBtn" class="mt-5 w-full py-2.5 text-xs font-bold text-white emerald-btn rounded-xl shadow hover:shadow-md transition">
+        Oke, Siap!
+      </button>
+    </div>
+  </div>
+
   <!-- Modal Password Keren dengan Animasi & Toggle Lihat Password -->
   <div id="passwordModal" class="fixed inset-0 bg-emerald-950/60 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
     <div id="passwordCard" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-emerald-100 animate-modal-pop">
@@ -437,7 +458,7 @@
 
   <!-- Modal Notifikasi Lonceng (Report Belum Diisi) -->
   <div id="notifModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl animate-modal-pop">
       <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
         <h3 class="text-base font-extrabold text-[#164e34]">🔔 Tanggal Report Belum Diisi</h3>
         <button onclick="closeNotifModal()" class="text-stone-400 hover:text-stone-700 font-bold text-sm">✕</button>
@@ -457,7 +478,7 @@
 
   <!-- Modal Edit Harga -->
   <div id="priceModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl animate-modal-pop">
       <h3 class="text-base font-extrabold text-[#164e34] mb-3">Edit Harga Menu</h3>
       <div class="space-y-3 text-sm">
         <div>
@@ -486,7 +507,7 @@
 
   <!-- Modal Setting (Password Protected) -->
   <div id="settingsModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 my-6">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 my-6 animate-modal-pop">
       <div class="flex items-center justify-between border-b border-stone-100 pb-2">
         <h3 class="text-base font-extrabold text-[#164e34]">⚙️ Setting Dashboard</h3>
         <button onclick="closeSettings()" class="text-stone-400 hover:text-stone-700 font-bold text-sm">✕</button>
@@ -541,12 +562,19 @@
         return r;
       });
 
+    var settingsRows = getRows(ss, 'Setting', ['key', 'value']);
+    var settings = {};
+    settingsRows.forEach(function(r) {
+      if (r.key) settings[r.key] = String(r.value);
+    });
+
     return jsonRes({
       sales: sales,
       expenses: expenses,
       team: getRows(ss, 'Tim', ['id','nama','cabang','tipe','wa']),
       prices: prices,
-      holidays: holidays
+      holidays: holidays,
+      settings: settings
     });
   }
   return jsonRes({ status: 'ok' });
@@ -587,6 +615,20 @@ function doPost(e) {
     sh.clearContents();
     sh.appendRow(['tanggal']);
     (d.holidays || []).forEach(function(tgl){ sh.appendRow([tgl]); });
+    return jsonRes({ status: 'ok' });
+  }
+  if (d.action === 'saveShowProfit') {
+    var sh = getOrCreate(ss, 'Setting', ['key','value']);
+    var vals = sh.getDataRange().getValues();
+    var found = false;
+    for (var i = 1; i < vals.length; i++) {
+      if (String(vals[i][0]) === 'show_profit') {
+        sh.getRange(i + 1, 2).setValue(d.showProfit ? '1' : '0');
+        found = true;
+        break;
+      }
+    }
+    if (!found) sh.appendRow(['show_profit', d.showProfit ? '1' : '0']);
     return jsonRes({ status: 'ok' });
   }
   return jsonRes({ status: 'error', message: 'Unknown action' });
@@ -662,13 +704,68 @@ function jsonRes(o) {
         { id: 2, nama: 'Siti', tipe: 'karyawan', wa: '' },
         { id: 3, nama: 'Cabang Utama', tipe: 'cabang', wa: '' }
       ])),
-      showProfit: false,
+      showProfit: localStorage.getItem('esteh_show_profit') === '1',
       showAllNotif: false
     };
 
     let chartInstance = null;
     let deferredPrompt = null;
     let passwordCallback = null;
+    let statusAutoCloseTimer = null;
+
+    // ==================== POP-UP STATUS ANIMASI ====================
+    function showStatusModal(icon, title, message, type = 'success', autoCloseMs = 0) {
+      if (statusAutoCloseTimer) {
+        clearTimeout(statusAutoCloseTimer);
+        statusAutoCloseTimer = null;
+      }
+      const modal = document.getElementById('statusModal');
+      const card = document.getElementById('statusCard');
+      const iconWrap = document.getElementById('statusIconWrap');
+      const iconEl = document.getElementById('statusIcon');
+      const titleEl = document.getElementById('statusTitle');
+      const msgEl = document.getElementById('statusMessage');
+      const closeBtn = document.getElementById('statusCloseBtn');
+
+      iconEl.textContent = icon;
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+
+      iconEl.classList.remove('animate-spin', 'animate-bounce');
+      if (type === 'loading') {
+        iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-emerald-50';
+        iconEl.classList.add('animate-spin');
+        closeBtn.classList.add('hidden');
+      } else if (type === 'reset') {
+        iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-rose-50';
+        closeBtn.classList.remove('hidden');
+      } else {
+        iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-emerald-50';
+        iconEl.classList.add('animate-bounce');
+        closeBtn.classList.remove('hidden');
+      }
+
+      card.classList.remove('animate-modal-pop');
+      void card.offsetWidth;
+      card.classList.add('animate-modal-pop');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (autoCloseMs > 0) {
+        statusAutoCloseTimer = setTimeout(() => closeStatusModal(), autoCloseMs);
+      }
+    }
+
+    function closeStatusModal() {
+      const modal = document.getElementById('statusModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (statusAutoCloseTimer) {
+        clearTimeout(statusAutoCloseTimer);
+        statusAutoCloseTimer = null;
+      }
+    }
 
     // ==================== CUSTOM PASSWORD MODAL ====================
     function requestPassword(title, desc, onSuccess) {
@@ -684,7 +781,7 @@ function jsonRes(o) {
 
       const card = document.getElementById('passwordCard');
       card.classList.remove('animate-shake', 'animate-modal-pop');
-      void card.offsetWidth; // reset animation
+      void card.offsetWidth;
       card.classList.add('animate-modal-pop');
 
       const modal = document.getElementById('passwordModal');
@@ -835,10 +932,10 @@ function jsonRes(o) {
       el.select();
       el.setSelectionRange(0, 99999);
       navigator.clipboard.writeText(el.value).then(() => {
-        alert(successMsg);
+        showStatusModal('📋', 'Disalin!', successMsg, 'success', 1600);
       }).catch(() => {
         document.execCommand('copy');
-        alert(successMsg);
+        showStatusModal('📋', 'Disalin!', successMsg, 'success', 1600);
       });
     }
 
@@ -934,12 +1031,19 @@ function jsonRes(o) {
       document.getElementById('perfStart').value = weekAgo.toISOString().split('T')[0];
 
       renderPriceLabels();
+      updateProfitToggleBtnUI();
       updateSyncBadge();
       renderTeamDropdowns();
       renderTeamLists();
       onSalesDateOrFilterChange();
       syncExpenseFromSales();
       updateNotifBadge();
+
+      // Kembalikan ke tab terakhir yang dibuka saat browser di-refresh (kecuali tab-team yang butuh password)
+      const savedTab = localStorage.getItem('esteh_active_tab');
+      if (savedTab && ['tab-sales', 'tab-expense', 'tab-perf'].includes(savedTab)) {
+        activateTabUI(savedTab);
+      }
 
       // Putar tombol refresh saat halaman/browser pertama kali dibuka atau di-refresh
       const refreshIcon = document.getElementById('refreshIcon');
@@ -988,7 +1092,7 @@ function jsonRes(o) {
       renderPriceLabels();
       calcSales();
       closePriceModal();
-      alert('Harga menu berhasil disimpan & disinkronkan!');
+      showStatusModal('💰', 'Harga Disimpan!', 'Harga menu berhasil disimpan & disinkronkan.', 'success', 2000);
     }
 
     function updateSyncBadge() {
@@ -1023,27 +1127,49 @@ function jsonRes(o) {
       activeBtn.classList.add('tab-active');
       activeBtn.classList.remove('text-emerald-50');
 
+      if (tabId !== 'tab-team') {
+        localStorage.setItem('esteh_active_tab', tabId);
+      }
+
       if (tabId === 'tab-expense') syncExpenseFromSales();
       if (tabId === 'tab-perf') renderPerformance();
     }
 
-    // ==================== REFRESH DATA ====================
-    function refreshData(showAlert = false) {
+    // ==================== REFRESH DATA DENGAN ANIMASI POP-UP ====================
+    function refreshData(showPopup = false) {
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('animate-spin');
+
+      if (showPopup) {
+        showStatusModal('🔄', 'Menyegarkan Data...', 'Sedang memuat data terbaru...', 'loading');
+      }
+
       if (!state.gasUrl) {
         setTimeout(() => {
           icon.classList.remove('animate-spin');
           updateNotifBadge();
-          if (showAlert) alert('Mode Lokal: Data lokal sudah di-refresh.');
-        }, 500);
+          if (showPopup) {
+            showStatusModal('✅', 'Refresh Selesai!', 'Data lokal sudah diperbarui.', 'success', 1800);
+          }
+        }, 650);
         return;
       }
-      fetchFromSheet().finally(() => {
-        icon.classList.remove('animate-spin');
-        updateNotifBadge();
-        if (showAlert) alert('Data berhasil di-refresh dari Google Sheet!');
-      });
+
+      fetchFromSheet()
+        .then(() => {
+          if (showPopup) {
+            showStatusModal('✅', 'Refresh Berhasil!', 'Data terbaru berhasil dimuat dari Google Sheet.', 'success', 2000);
+          }
+        })
+        .catch(() => {
+          if (showPopup) {
+            showStatusModal('⚠️', 'Gagal Refresh', 'Tidak dapat terhubung ke Google Sheet. Pastikan URL & koneksi internet aktif.', 'reset');
+          }
+        })
+        .finally(() => {
+          icon.classList.remove('animate-spin');
+          updateNotifBadge();
+        });
     }
 
     // ==================== TOMBOL LIBUR & NOTIFIKASI LONCENG (DARI TANGGAL 1) ====================
@@ -1067,10 +1193,10 @@ function jsonRes(o) {
       const idx = state.holidays.indexOf(date);
       if (idx >= 0) {
         state.holidays.splice(idx, 1);
-        alert(`Status Libur untuk tanggal ${date} dibatalkan.`);
+        showStatusModal('📅', 'Libur Dibatalkan', `Status Libur untuk tanggal ${date} telah dibatalkan.`, 'success', 1800);
       } else {
         state.holidays.push(date);
-        alert(`Tanggal ${date} ditandai LIBUR dan tidak akan masuk notifikasi.`);
+        showStatusModal('🏖️', 'Ditandai Libur', `Tanggal ${date} ditandai LIBUR dan tidak akan masuk notifikasi.`, 'success', 2000);
       }
       localStorage.setItem('esteh_holidays', JSON.stringify(state.holidays));
       if (state.gasUrl) postToSheet({ action: 'saveHolidays', holidays: state.holidays });
@@ -1217,6 +1343,17 @@ function jsonRes(o) {
       syncExpenseFromSales();
     }
 
+    function resetSalesForm() {
+      if (!confirm('Reset semua angka penjualan & sisa cup di form ini menjadi 0?')) return;
+      ['regular', 'jumbo', 'jeruk', 'lemon'].forEach(k => {
+        document.getElementById(`qty_${k}`).value = 0;
+      });
+      document.getElementById('sisaCup18').value = 0;
+      document.getElementById('sisaCup22').value = 0;
+      calcSales();
+      showStatusModal('🗑️', 'Form Direset', 'Semua input penjualan & sisa cup telah dikembalikan ke 0.', 'reset', 1800);
+    }
+
     function calcSales() {
       const qReg = parseInt(document.getElementById('qty_regular').value) || 0;
       const qJum = parseInt(document.getElementById('qty_jumbo').value) || 0;
@@ -1245,6 +1382,12 @@ function jsonRes(o) {
     }
 
     function saveSales() {
+      const btn = document.getElementById('saveSalesBtn');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="inline-block animate-spin">⏳</span> Menyimpan...`;
+      showStatusModal('⏳', 'Menyimpan Penjualan...', 'Sedang menyimpan data penjualan ke Google Sheet.', 'loading');
+
       const total = calcSales();
       const payload = {
         action: 'saveSale',
@@ -1265,10 +1408,17 @@ function jsonRes(o) {
       else state.sales.push(payload);
 
       localStorage.setItem('esteh_sales', JSON.stringify(state.sales));
-      if (state.gasUrl) postToSheet(payload);
-      syncExpenseFromSales();
-      updateNotifBadge();
-      alert('Penjualan berhasil disimpan & disinkronkan!');
+      const req = state.gasUrl ? postToSheet(payload) : Promise.resolve();
+
+      Promise.resolve(req).finally(() => {
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+          syncExpenseFromSales();
+          updateNotifBadge();
+          showStatusModal('✅', 'Tersimpan!', 'Data penjualan berhasil disimpan & disinkronkan ke Sheet.', 'success', 2200);
+        }, 550);
+      });
     }
 
     // ==================== TAB 2 LOGIC ====================
@@ -1295,6 +1445,15 @@ function jsonRes(o) {
       `;
       tbody.appendChild(tr);
       calcExpenses();
+    }
+
+    function resetExpenseForm() {
+      if (!confirm('Reset semua angka belanja di form ini menjadi 0?')) return;
+      const container = document.getElementById('expenseRows');
+      container.innerHTML = '';
+      DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0));
+      calcExpenses();
+      showStatusModal('🗑️', 'Form Direset', 'Semua input belanja telah dikembalikan ke 0.', 'reset', 1800);
     }
 
     function syncExpenseFromSales() {
@@ -1334,6 +1493,12 @@ function jsonRes(o) {
     }
 
     function saveExpenses() {
+      const btn = document.getElementById('saveExpensesBtn');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="inline-block animate-spin">⏳</span> Menyimpan...`;
+      showStatusModal('⏳', 'Menyimpan Belanja...', 'Sedang menyimpan data belanja & laba bersih ke Google Sheet.', 'loading');
+
       const { totalBelanja, omzet, laba } = calcExpenses();
       const items = [];
       document.querySelectorAll('#expenseRows tr').forEach(tr => {
@@ -1360,24 +1525,41 @@ function jsonRes(o) {
       else state.expenses.push(payload);
 
       localStorage.setItem('esteh_expenses', JSON.stringify(state.expenses));
-      if (state.gasUrl) postToSheet(payload);
-      renderPerformance();
-      alert('Belanja bahan baku & laba bersih berhasil disimpan & disinkronkan!');
+      const req = state.gasUrl ? postToSheet(payload) : Promise.resolve();
+
+      Promise.resolve(req).finally(() => {
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+          renderPerformance();
+          showStatusModal('✅', 'Tersimpan!', 'Belanja bahan baku & laba bersih berhasil disimpan ke Sheet.', 'success', 2200);
+        }, 550);
+      });
     }
 
     // ==================== TAB 3 LOGIC ====================
+    function updateProfitToggleBtnUI() {
+      const btn = document.getElementById('toggleProfitBtn');
+      if (!btn) return;
+      btn.textContent = state.showProfit ? '🔓 Sembunyikan Laba Bersih' : '🔒 Tampilkan Laba Bersih';
+    }
+
     function toggleProfitVisibility() {
       if (!state.showProfit) {
-        requestPassword('Akses Laba Bersih', 'Masukkan password untuk menampilkan kolom Laba Bersih.', () => {
+        requestPassword('Akses Laba Bersih', 'Masukkan password untuk menampilkan kolom Laba Bersih di semua perangkat.', () => {
           state.showProfit = true;
-          document.getElementById('toggleProfitBtn').textContent = '🔓 Sembunyikan Laba Bersih';
+          localStorage.setItem('esteh_show_profit', '1');
+          updateProfitToggleBtnUI();
           renderPerformance();
+          if (state.gasUrl) postToSheet({ action: 'saveShowProfit', showProfit: true });
         });
         return;
       } else {
         state.showProfit = false;
-        document.getElementById('toggleProfitBtn').textContent = '🔒 Tampilkan Laba Bersih';
+        localStorage.setItem('esteh_show_profit', '0');
+        updateProfitToggleBtnUI();
         renderPerformance();
+        if (state.gasUrl) postToSheet({ action: 'saveShowProfit', showProfit: false });
       }
     }
 
@@ -1581,11 +1763,11 @@ function jsonRes(o) {
       updateShareLinkPreview();
       updateSyncBadge();
       closeSettings();
-      if (state.gasUrl) fetchFromSheet();
+      if (state.gasUrl) refreshData(true);
     }
 
     function postToSheet(payload) {
-      fetch(state.gasUrl, {
+      return fetch(state.gasUrl, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'application/json' },
@@ -1602,6 +1784,11 @@ function jsonRes(o) {
           if (data.team && data.team.length) state.team = data.team;
           if (data.prices && Object.keys(data.prices).length) state.prices = { ...DEFAULT_PRICES, ...data.prices };
           if (data.holidays) state.holidays = data.holidays;
+          if (data.settings && typeof data.settings.show_profit !== 'undefined') {
+            state.showProfit = String(data.settings.show_profit) === '1' || String(data.settings.show_profit).toLowerCase() === 'true';
+            localStorage.setItem('esteh_show_profit', state.showProfit ? '1' : '0');
+            updateProfitToggleBtnUI();
+          }
 
           localStorage.setItem('esteh_sales', JSON.stringify(state.sales));
           localStorage.setItem('esteh_expenses', JSON.stringify(state.expenses));
@@ -1616,8 +1803,7 @@ function jsonRes(o) {
           syncExpenseFromSales();
           renderPerformance();
           updateNotifBadge();
-        })
-        .catch(err => console.error('Fetch error:', err));
+        });
     }
 
     init();
