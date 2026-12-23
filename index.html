@@ -36,7 +36,7 @@
     }
     input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
 
-    /* Animasi Modal Password & Notifikasi Pop-up */
+    /* Animasi Modal Password, Konfirmasi & Notifikasi Pop-up */
     @keyframes modalPopIn {
       0% { opacity: 0; transform: scale(0.88) translateY(16px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -132,7 +132,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100">
           <div>
             <h2 class="text-base font-extrabold text-[#164e34]">Input Penjualan Hari Ini</h2>
-            <p class="text-xs text-stone-600">1 pilihan ukuran cup sesuai menu & sisa cup otomatis carry over ke besok.</p>
+            <p class="text-xs text-stone-600">1 pilihan ukuran cup sesuai menu & sisa cup (dikurangi cup rusak) otomatis carry over ke besok.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="date" id="salesDate" onchange="onSalesDateOrFilterChange()" class="border border-emerald-200 rounded-lg px-3 py-1.5 text-sm bg-emerald-50/60 focus:ring-2 focus:ring-[#1f6b48] outline-none" />
@@ -144,7 +144,7 @@
         <!-- Action Buttons Bar -->
         <div class="mt-3 flex flex-wrap justify-between items-center gap-2">
           <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 text-xs text-emerald-950 font-medium">
-            📦 Sisa Cup Kemarin — <b>18 oz:</b> <span id="prevSisa18">0</span> pcs | <b>22 oz:</b> <span id="prevSisa22">0</span> pcs
+            📦 Sisa Cup Kemarin (Bersih) — <b>18 oz:</b> <span id="prevSisa18">0</span> pcs | <b>22 oz:</b> <span id="prevSisa22">0</span> pcs
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="holidayBtn" onclick="toggleHolidayDate()" class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg transition">
@@ -205,17 +205,48 @@
         <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
             <h3 class="text-xs font-bold uppercase text-emerald-900">Sisa Cup Hari Ini (Akumulasi ke Besok)</h3>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs text-stone-600 block mb-1">Sisa Cup 18 oz (pcs)</label>
-                <input type="number" min="0" step="1" value="0" id="sisaCup18" class="w-full border border-emerald-200 rounded-lg px-3 py-2 text-sm font-bold bg-white" />
-              </div>
-              <div>
-                <label class="text-xs text-stone-600 block mb-1">Sisa Cup 22 oz (pcs)</label>
-                <input type="number" min="0" step="1" value="0" id="sisaCup22" class="w-full border border-emerald-200 rounded-lg px-3 py-2 text-sm font-bold bg-white" />
-              </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="text-stone-600 border-b border-emerald-200">
+                    <th class="text-left py-1.5 pr-2 font-semibold">Ukuran</th>
+                    <th class="text-center py-1.5 px-1 font-semibold">Sisa Awal</th>
+                    <th class="text-center py-1.5 px-1 font-semibold text-rose-700">Cup Rusak</th>
+                    <th class="text-center py-1.5 pl-1 font-semibold text-emerald-800">Ke Besok</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-emerald-100">
+                  <tr>
+                    <td class="py-2 pr-2 font-bold text-[#164e34]">18 oz</td>
+                    <td class="py-2 px-1">
+                      <input type="number" min="0" step="1" value="0" id="sisaCup18" oninput="calcSales()" class="w-full text-center border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-bold bg-white focus:ring-2 focus:ring-[#1f6b48] outline-none" />
+                    </td>
+                    <td class="py-2 px-1">
+                      <input type="number" min="0" step="1" value="0" id="rusakCup18" oninput="calcSales()" class="w-full text-center border border-rose-200 rounded-lg px-2 py-1.5 text-sm font-bold text-rose-700 bg-rose-50/60 focus:ring-2 focus:ring-rose-400 outline-none" />
+                    </td>
+                    <td class="py-2 pl-1 text-center">
+                      <span id="netSisa18" class="inline-block min-w-[44px] bg-emerald-100 text-[#164e34] font-extrabold text-sm px-2 py-1 rounded-lg">0</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 pr-2 font-bold text-teal-900">22 oz</td>
+                    <td class="py-2 px-1">
+                      <input type="number" min="0" step="1" value="0" id="sisaCup22" oninput="calcSales()" class="w-full text-center border border-emerald-200 rounded-lg px-2 py-1.5 text-sm font-bold bg-white focus:ring-2 focus:ring-[#1f6b48] outline-none" />
+                    </td>
+                    <td class="py-2 px-1">
+                      <input type="number" min="0" step="1" value="0" id="rusakCup22" oninput="calcSales()" class="w-full text-center border border-rose-200 rounded-lg px-2 py-1.5 text-sm font-bold text-rose-700 bg-rose-50/60 focus:ring-2 focus:ring-rose-400 outline-none" />
+                    </td>
+                    <td class="py-2 pl-1 text-center">
+                      <span id="netSisa22" class="inline-block min-w-[44px] bg-teal-100 text-teal-900 font-extrabold text-sm px-2 py-1 rounded-lg">0</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <p class="text-[11px] text-stone-600">Terjual: <b id="sold18">0</b> cup (18 oz) & <b id="sold22">0</b> cup (22 oz).</p>
+            <p class="text-[11px] text-stone-600">
+              Terjual: <b id="sold18">0</b> cup (18 oz) & <b id="sold22">0</b> cup (22 oz).
+              Cup rusak otomatis mengurangi sisa yang dibawa ke besok.
+            </p>
           </div>
 
           <div class="emerald-gradient text-white rounded-xl p-4 flex flex-col justify-between shadow-inner">
@@ -381,8 +412,8 @@
 
   </main>
 
-  <!-- Modal Status Animasi (Untuk Pop-up Refresh, Simpan, Reset, dll) -->
-  <div id="statusModal" class="fixed inset-0 bg-emerald-950/55 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+  <!-- Modal Status Animasi (Untuk Pop-up Refresh, Simpan, Reset, Info, dll) -->
+  <div id="statusModal" class="fixed inset-0 bg-emerald-950/55 backdrop-blur-sm hidden items-center justify-center z-[80] p-4">
     <div id="statusCard" class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-emerald-100 animate-modal-pop text-center">
       <div id="statusIconWrap" class="w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-emerald-50">
         <span id="statusIcon" class="inline-block">✅</span>
@@ -392,6 +423,56 @@
       <button onclick="closeStatusModal()" id="statusCloseBtn" class="mt-5 w-full py-2.5 text-xs font-bold text-white emerald-btn rounded-xl shadow hover:shadow-md transition">
         Oke, Siap!
       </button>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Animasi (Pengganti confirm() bawaan browser) -->
+  <div id="confirmModal" class="fixed inset-0 bg-emerald-950/60 backdrop-blur-sm hidden items-center justify-center z-[75] p-4">
+    <div id="confirmCard" class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-emerald-100 animate-modal-pop text-center">
+      <div id="confirmIconWrap" class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-rose-50">
+        <span id="confirmIcon" class="inline-block">🗑️</span>
+      </div>
+      <h3 id="confirmTitle" class="text-base font-extrabold text-stone-800">Konfirmasi</h3>
+      <p id="confirmMessage" class="text-xs text-stone-600 mt-1 leading-relaxed">Apakah Anda yakin?</p>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button type="button" onclick="closeConfirmModal()" class="py-2.5 px-3 text-xs font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition">
+          Batal
+        </button>
+        <button type="button" id="confirmYesBtn" onclick="executeConfirmAction()" class="py-2.5 px-3 text-xs font-bold text-white bg-gradient-to-br from-rose-500 to-rose-700 hover:from-rose-600 hover:to-rose-800 rounded-xl shadow transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Tim Animasi (Pengganti prompt() bawaan browser) -->
+  <div id="editTeamModal" class="fixed inset-0 bg-emerald-950/60 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+    <div id="editTeamCard" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-emerald-100 animate-modal-pop">
+      <div class="flex flex-col items-center text-center mb-4">
+        <div class="w-14 h-14 rounded-2xl emerald-gradient text-white flex items-center justify-center text-2xl shadow-lg mb-2.5 ring-4 ring-emerald-50">
+          ✏️
+        </div>
+        <h3 id="editTeamTitle" class="text-base font-extrabold text-[#164e34]">Edit Data Tim</h3>
+        <p class="text-xs text-stone-500 mt-0.5">Perbarui informasi lalu klik Simpan.</p>
+      </div>
+      <form onsubmit="submitEditTeamModal(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">Nama</label>
+          <input type="text" id="editTeamNameInput" required class="w-full border-2 border-emerald-200 focus:border-[#1b5e3f] focus:ring-4 focus:ring-emerald-100 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none bg-emerald-50/30" />
+        </div>
+        <div id="editTeamWAWrap">
+          <label class="block text-xs font-semibold text-stone-600 mb-1">No. WhatsApp</label>
+          <input type="tel" id="editTeamWAInput" placeholder="08123456789" class="w-full border-2 border-emerald-200 focus:border-[#1b5e3f] focus:ring-4 focus:ring-emerald-100 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none bg-emerald-50/30" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button type="button" onclick="closeEditTeamModal()" class="py-2.5 px-4 text-xs font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition">
+            Batal
+          </button>
+          <button type="submit" class="py-2.5 px-4 text-xs font-bold text-white emerald-btn rounded-xl shadow transition">
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -457,8 +538,8 @@
   </div>
 
   <!-- Modal Notifikasi Lonceng (Report Belum Diisi) -->
-  <div id="notifModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl animate-modal-pop">
+  <div id="notifModal" class="fixed inset-0 bg-emerald-950/55 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-emerald-100 animate-modal-pop">
       <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
         <h3 class="text-base font-extrabold text-[#164e34]">🔔 Tanggal Report Belum Diisi</h3>
         <button onclick="closeNotifModal()" class="text-stone-400 hover:text-stone-700 font-bold text-sm">✕</button>
@@ -477,25 +558,25 @@
   </div>
 
   <!-- Modal Edit Harga -->
-  <div id="priceModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl animate-modal-pop">
+  <div id="priceModal" class="fixed inset-0 bg-emerald-950/55 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-emerald-100 animate-modal-pop">
       <h3 class="text-base font-extrabold text-[#164e34] mb-3">Edit Harga Menu</h3>
       <div class="space-y-3 text-sm">
         <div>
           <label class="block text-xs text-stone-600 mb-1">Teh Solo Regular (18 oz)</label>
-          <input type="number" id="edit_price_regular" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          <input type="number" id="edit_price_regular" class="w-full border border-emerald-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#1f6b48]" />
         </div>
         <div>
           <label class="block text-xs text-stone-600 mb-1">Teh Solo Jumbo (22 oz)</label>
-          <input type="number" id="edit_price_jumbo" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          <input type="number" id="edit_price_jumbo" class="w-full border border-emerald-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#1f6b48]" />
         </div>
         <div>
           <label class="block text-xs text-stone-600 mb-1">Teh Solo Jeruk Nipis (22 oz)</label>
-          <input type="number" id="edit_price_jeruk" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          <input type="number" id="edit_price_jeruk" class="w-full border border-emerald-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#1f6b48]" />
         </div>
         <div>
           <label class="block text-xs text-stone-600 mb-1">Teh Solo Lemon (22 oz)</label>
-          <input type="number" id="edit_price_lemon" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          <input type="number" id="edit_price_lemon" class="w-full border border-emerald-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#1f6b48]" />
         </div>
       </div>
       <div class="flex justify-end gap-2 mt-5">
@@ -506,8 +587,8 @@
   </div>
 
   <!-- Modal Setting (Password Protected) -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 my-6 animate-modal-pop">
+  <div id="settingsModal" class="fixed inset-0 bg-emerald-950/55 backdrop-blur-sm hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-emerald-100 space-y-4 my-6 animate-modal-pop">
       <div class="flex items-center justify-between border-b border-stone-100 pb-2">
         <h3 class="text-base font-extrabold text-[#164e34]">⚙️ Setting Dashboard</h3>
         <button onclick="closeSettings()" class="text-stone-400 hover:text-stone-700 font-bold text-sm">✕</button>
@@ -552,7 +633,7 @@
     var holidayRows = getRows(ss, 'Libur', ['tanggal']);
     var holidays = holidayRows.map(function(r) { return normalizeDate(r.tanggal); }).filter(Boolean);
 
-    var sales = getRows(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22'])
+    var sales = getRows(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22','rusak_18','rusak_22'])
       .map(function(r) { r.tanggal = normalizeDate(r.tanggal); return r; });
 
     var expenses = getRows(ss, 'Belanja', ['tanggal','karyawan','cabang','items_json','total_belanja','total_jualan','laba_bersih'])
@@ -585,15 +666,25 @@ function doPost(e) {
   var d = JSON.parse(e.postData.contents);
 
   if (d.action === 'saveSale') {
-    var sh = getOrCreate(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22']);
-    var rowData = [d.tanggal, d.karyawan, d.cabang, d.regular, d.jumbo, d.jeruk, d.lemon, d.total_omzet, d.sisa_18, d.sisa_22];
+    var sh = getOrCreate(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22','rusak_18','rusak_22']);
+    var rowData = [d.tanggal, d.karyawan, d.cabang, d.regular, d.jumbo, d.jeruk, d.lemon, d.total_omzet, d.sisa_18, d.sisa_22, d.rusak_18 || 0, d.rusak_22 || 0];
     upsertByDateAndCabang(sh, d.tanggal, d.cabang, 0, 2, rowData);
+    return jsonRes({ status: 'ok' });
+  }
+  if (d.action === 'deleteSale') {
+    var sh = getOrCreate(ss, 'Penjualan', ['tanggal','karyawan','cabang','regular','jumbo','jeruk','lemon','total_omzet','sisa_18','sisa_22','rusak_18','rusak_22']);
+    deleteByDateAndCabang(sh, d.tanggal, d.cabang, 0, 2);
     return jsonRes({ status: 'ok' });
   }
   if (d.action === 'saveExpense') {
     var sh = getOrCreate(ss, 'Belanja', ['tanggal','karyawan','cabang','items_json','total_belanja','total_jualan','laba_bersih']);
     var rowData = [d.tanggal, d.karyawan, d.cabang, JSON.stringify(d.items || []), d.total_belanja, d.total_jualan, d.laba_bersih];
     upsertByDateAndCabang(sh, d.tanggal, d.cabang, 0, 2, rowData);
+    return jsonRes({ status: 'ok' });
+  }
+  if (d.action === 'deleteExpense') {
+    var sh = getOrCreate(ss, 'Belanja', ['tanggal','karyawan','cabang','items_json','total_belanja','total_jualan','laba_bersih']);
+    deleteByDateAndCabang(sh, d.tanggal, d.cabang, 0, 2);
     return jsonRes({ status: 'ok' });
   }
   if (d.action === 'saveTeam') {
@@ -643,6 +734,15 @@ function upsertByDateAndCabang(sh, targetDate, targetCabang, dateCol, cabangCol,
     }
   }
   sh.appendRow(rowData);
+}
+
+function deleteByDateAndCabang(sh, targetDate, targetCabang, dateCol, cabangCol) {
+  var vals = sh.getDataRange().getValues();
+  for (var i = vals.length - 1; i >= 1; i--) {
+    if (normalizeDate(vals[i][dateCol]) === String(targetDate) && String(vals[i][cabangCol]) === String(targetCabang)) {
+      sh.deleteRow(i + 1);
+    }
+  }
 }
 
 function normalizeDate(val) {
@@ -711,6 +811,8 @@ function jsonRes(o) {
     let chartInstance = null;
     let deferredPrompt = null;
     let passwordCallback = null;
+    let confirmCallback = null;
+    let editingTeamId = null;
     let statusAutoCloseTimer = null;
 
     // ==================== POP-UP STATUS ANIMASI ====================
@@ -739,6 +841,9 @@ function jsonRes(o) {
       } else if (type === 'reset') {
         iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-rose-50';
         closeBtn.classList.remove('hidden');
+      } else if (type === 'warning') {
+        iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-amber-50';
+        closeBtn.classList.remove('hidden');
       } else {
         iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-emerald-50';
         iconEl.classList.add('animate-bounce');
@@ -765,6 +870,100 @@ function jsonRes(o) {
         clearTimeout(statusAutoCloseTimer);
         statusAutoCloseTimer = null;
       }
+    }
+
+    // ==================== POP-UP KONFIRMASI ANIMASI (PENGGANTI confirm()) ====================
+    function showConfirmModal(options, onConfirm) {
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      const card = document.getElementById('confirmCard');
+      const iconWrap = document.getElementById('confirmIconWrap');
+      const iconEl = document.getElementById('confirmIcon');
+      const titleEl = document.getElementById('confirmTitle');
+      const msgEl = document.getElementById('confirmMessage');
+      const yesBtn = document.getElementById('confirmYesBtn');
+
+      iconEl.textContent = options.icon || '🗑️';
+      titleEl.textContent = options.title || 'Konfirmasi';
+      msgEl.textContent = options.message || 'Apakah Anda yakin ingin melanjutkan?';
+      yesBtn.textContent = options.confirmText || 'Ya, Lanjutkan';
+
+      if (options.theme === 'emerald') {
+        iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-emerald-50';
+        yesBtn.className = 'py-2.5 px-3 text-xs font-bold text-white emerald-btn rounded-xl shadow transition';
+      } else {
+        iconWrap.className = 'w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center text-3xl shadow-lg mb-3 ring-4 ring-rose-50';
+        yesBtn.className = 'py-2.5 px-3 text-xs font-bold text-white bg-gradient-to-br from-rose-500 to-rose-700 hover:from-rose-600 hover:to-rose-800 rounded-xl shadow transition';
+      }
+
+      card.classList.remove('animate-modal-pop');
+      void card.offsetWidth;
+      card.classList.add('animate-modal-pop');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function executeConfirmAction() {
+      const cb = confirmCallback;
+      closeConfirmModal();
+      if (typeof cb === 'function') cb();
+    }
+
+    // ==================== POP-UP EDIT TIM ANIMASI (PENGGANTI prompt()) ====================
+    function openEditTeamModal(item) {
+      editingTeamId = item.id;
+      document.getElementById('editTeamTitle').textContent = item.tipe === 'karyawan' ? 'Edit Data Karyawan' : 'Edit Nama Cabang';
+      document.getElementById('editTeamNameInput').value = item.nama || '';
+      const waWrap = document.getElementById('editTeamWAWrap');
+      if (item.tipe === 'karyawan') {
+        waWrap.classList.remove('hidden');
+        document.getElementById('editTeamWAInput').value = item.wa || '';
+      } else {
+        waWrap.classList.add('hidden');
+      }
+
+      const card = document.getElementById('editTeamCard');
+      card.classList.remove('animate-modal-pop');
+      void card.offsetWidth;
+      card.classList.add('animate-modal-pop');
+
+      const modal = document.getElementById('editTeamModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('editTeamNameInput').focus(), 100);
+    }
+
+    function closeEditTeamModal() {
+      const modal = document.getElementById('editTeamModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingTeamId = null;
+    }
+
+    function submitEditTeamModal(e) {
+      e.preventDefault();
+      const item = state.team.find(t => t.id === editingTeamId);
+      if (!item) {
+        closeEditTeamModal();
+        return;
+      }
+      const nextNama = document.getElementById('editTeamNameInput').value.trim();
+      if (!nextNama) return;
+      item.nama = nextNama;
+      if (item.tipe === 'karyawan') {
+        item.wa = document.getElementById('editTeamWAInput').value.trim();
+      }
+      closeEditTeamModal();
+      persistTeam();
+      showStatusModal('✅', 'Data Diperbarui!', 'Perubahan data tim berhasil disimpan.', 'success', 1600);
     }
 
     // ==================== CUSTOM PASSWORD MODAL ====================
@@ -893,7 +1092,12 @@ function jsonRes(o) {
         }
         return;
       }
-      alert('Browser Anda belum memunculkan dialog install otomatis.\n\nSilakan klik ikon Install (⊕ / layar dengan panah) di pojok kanan address bar Chrome/Edge.\n\nTips: Pastikan ada file manifest.json & sw.js di folder GitHub Pages Anda agar tombol ini bisa langsung install 1x klik.');
+      showStatusModal(
+        '📲',
+        'Install Aplikasi',
+        'Klik ikon Install (⊕ / layar dengan panah) di pojok kanan address bar browser Anda untuk menginstall aplikasi.',
+        'warning'
+      );
     }
 
     // ==================== HELPERS ====================
@@ -1017,7 +1221,7 @@ function jsonRes(o) {
         link.click();
       }).catch(err => {
         console.error('Capture error:', err);
-        alert('Gagal capture gambar. Coba refresh halaman lalu ulangi.');
+        showStatusModal('⚠️', 'Gagal Capture', 'Gagal mengambil gambar. Coba refresh halaman lalu ulangi.', 'warning');
       });
     }
 
@@ -1039,17 +1243,13 @@ function jsonRes(o) {
       syncExpenseFromSales();
       updateNotifBadge();
 
-      // Kembalikan ke tab terakhir yang dibuka saat browser di-refresh (kecuali tab-team yang butuh password)
       const savedTab = localStorage.getItem('esteh_active_tab');
       if (savedTab && ['tab-sales', 'tab-expense', 'tab-perf'].includes(savedTab)) {
         activateTabUI(savedTab);
       }
 
-      // Putar tombol refresh saat halaman/browser pertama kali dibuka atau di-refresh
       const refreshIcon = document.getElementById('refreshIcon');
-      if (refreshIcon) {
-        refreshIcon.classList.add('animate-spin');
-      }
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
 
       if (state.gasUrl) {
         fetchFromSheet().finally(() => {
@@ -1196,12 +1396,13 @@ function jsonRes(o) {
         showStatusModal('📅', 'Libur Dibatalkan', `Status Libur untuk tanggal ${date} telah dibatalkan.`, 'success', 1800);
       } else {
         state.holidays.push(date);
-        showStatusModal('🏖️', 'Ditandai Libur', `Tanggal ${date} ditandai LIBUR dan tidak akan masuk notifikasi.`, 'success', 2000);
+        showStatusModal('🏖️', 'Ditandai Libur', `Tanggal ${date} ditandai LIBUR dan otomatis ditampilkan di Rekap Harian.`, 'success', 2000);
       }
       localStorage.setItem('esteh_holidays', JSON.stringify(state.holidays));
       if (state.gasUrl) postToSheet({ action: 'saveHolidays', holidays: state.holidays });
       updateHolidayBtnUI();
       updateNotifBadge();
+      renderPerformance();
     }
 
     function getMissingReportDates() {
@@ -1315,6 +1516,13 @@ function jsonRes(o) {
     }
 
     // ==================== TAB 1 LOGIC ====================
+    function getNetSisa(saleObj, size) {
+      if (!saleObj) return 0;
+      const sisa = Number(size === 18 ? saleObj.sisa_18 : saleObj.sisa_22) || 0;
+      const rusak = Number(size === 18 ? saleObj.rusak_18 : saleObj.rusak_22) || 0;
+      return Math.max(0, sisa - rusak);
+    }
+
     function onSalesDateOrFilterChange() {
       const date = document.getElementById('salesDate').value;
       const cabang = document.getElementById('salesCabang').value;
@@ -1328,15 +1536,20 @@ function jsonRes(o) {
         .filter(s => s.cabang === cabang && String(s.tanggal).slice(0, 10) < date)
         .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
       const last = prevSales[prevSales.length - 1];
-      document.getElementById('prevSisa18').textContent = last ? (last.sisa_18 || 0) : 0;
-      document.getElementById('prevSisa22').textContent = last ? (last.sisa_22 || 0) : 0;
+      const prevNet18 = getNetSisa(last, 18);
+      const prevNet22 = getNetSisa(last, 22);
+
+      document.getElementById('prevSisa18').textContent = prevNet18;
+      document.getElementById('prevSisa22').textContent = prevNet22;
 
       const existing = state.sales.find(s => String(s.tanggal).slice(0, 10) === date && s.cabang === cabang);
       ['regular', 'jumbo', 'jeruk', 'lemon'].forEach(k => {
         document.getElementById(`qty_${k}`).value = existing ? (existing[k] || 0) : 0;
       });
-      document.getElementById('sisaCup18').value = existing ? existing.sisa_18 : (last ? last.sisa_18 : 0);
-      document.getElementById('sisaCup22').value = existing ? existing.sisa_22 : (last ? last.sisa_22 : 0);
+      document.getElementById('sisaCup18').value = existing ? (existing.sisa_18 || 0) : prevNet18;
+      document.getElementById('sisaCup22').value = existing ? (existing.sisa_22 || 0) : prevNet22;
+      document.getElementById('rusakCup18').value = existing ? (existing.rusak_18 || 0) : 0;
+      document.getElementById('rusakCup22').value = existing ? (existing.rusak_22 || 0) : 0;
 
       updateHolidayBtnUI();
       calcSales();
@@ -1344,14 +1557,41 @@ function jsonRes(o) {
     }
 
     function resetSalesForm() {
-      if (!confirm('Reset semua angka penjualan & sisa cup di form ini menjadi 0?')) return;
-      ['regular', 'jumbo', 'jeruk', 'lemon'].forEach(k => {
-        document.getElementById(`qty_${k}`).value = 0;
+      const tanggal = document.getElementById('salesDate').value;
+      const cabang = document.getElementById('salesCabang').value;
+
+      showConfirmModal({
+        icon: '🗑️',
+        title: 'Reset Data Penjualan?',
+        message: `Data penjualan tanggal ${tanggal} (${cabang}) akan direset ke 0 dan ikut dihapus dari Google Sheet.`,
+        confirmText: 'Ya, Reset'
+      }, () => {
+        ['regular', 'jumbo', 'jeruk', 'lemon'].forEach(k => {
+          document.getElementById(`qty_${k}`).value = 0;
+        });
+        document.getElementById('sisaCup18').value = 0;
+        document.getElementById('sisaCup22').value = 0;
+        document.getElementById('rusakCup18').value = 0;
+        document.getElementById('rusakCup22').value = 0;
+        calcSales();
+
+        // Hapus dari state lokal & localStorage
+        state.sales = state.sales.filter(s => !(String(s.tanggal).slice(0, 10) === tanggal && s.cabang === cabang));
+        localStorage.setItem('esteh_sales', JSON.stringify(state.sales));
+
+        showStatusModal('⏳', 'Mereset Data...', 'Sedang menghapus data penjualan di Google Sheet.', 'loading');
+
+        const req = state.gasUrl
+          ? postToSheet({ action: 'deleteSale', tanggal, cabang })
+          : Promise.resolve();
+
+        Promise.resolve(req).finally(() => {
+          syncExpenseFromSales();
+          renderPerformance();
+          updateNotifBadge();
+          showStatusModal('🗑️', 'Data Direset', `Data penjualan tanggal ${tanggal} (${cabang}) berhasil direset & dihapus dari Google Sheet.`, 'reset', 2000);
+        });
       });
-      document.getElementById('sisaCup18').value = 0;
-      document.getElementById('sisaCup22').value = 0;
-      calcSales();
-      showStatusModal('🗑️', 'Form Direset', 'Semua input penjualan & sisa cup telah dikembalikan ke 0.', 'reset', 1800);
     }
 
     function calcSales() {
@@ -1369,6 +1609,14 @@ function jsonRes(o) {
       document.getElementById('sub_jumbo').textContent = formatRp(sJum);
       document.getElementById('sub_jeruk').textContent = formatRp(sJer);
       document.getElementById('sub_lemon').textContent = formatRp(sLem);
+
+      const sisa18 = parseInt(document.getElementById('sisaCup18').value) || 0;
+      const sisa22 = parseInt(document.getElementById('sisaCup22').value) || 0;
+      const rusak18 = parseInt(document.getElementById('rusakCup18').value) || 0;
+      const rusak22 = parseInt(document.getElementById('rusakCup22').value) || 0;
+
+      document.getElementById('netSisa18').textContent = Math.max(0, sisa18 - rusak18);
+      document.getElementById('netSisa22').textContent = Math.max(0, sisa22 - rusak22);
 
       const sold18 = qReg;
       const sold22 = qJum + qJer + qLem;
@@ -1400,7 +1648,9 @@ function jsonRes(o) {
         lemon: parseInt(document.getElementById('qty_lemon').value) || 0,
         total_omzet: total,
         sisa_18: parseInt(document.getElementById('sisaCup18').value) || 0,
-        sisa_22: parseInt(document.getElementById('sisaCup22').value) || 0
+        sisa_22: parseInt(document.getElementById('sisaCup22').value) || 0,
+        rusak_18: parseInt(document.getElementById('rusakCup18').value) || 0,
+        rusak_22: parseInt(document.getElementById('rusakCup22').value) || 0
       };
 
       const idx = state.sales.findIndex(s => String(s.tanggal).slice(0, 10) === payload.tanggal && s.cabang === payload.cabang);
@@ -1448,12 +1698,35 @@ function jsonRes(o) {
     }
 
     function resetExpenseForm() {
-      if (!confirm('Reset semua angka belanja di form ini menjadi 0?')) return;
-      const container = document.getElementById('expenseRows');
-      container.innerHTML = '';
-      DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0));
-      calcExpenses();
-      showStatusModal('🗑️', 'Form Direset', 'Semua input belanja telah dikembalikan ke 0.', 'reset', 1800);
+      const tanggal = document.getElementById('expDate').value;
+      const cabang = document.getElementById('expCabang').value;
+
+      showConfirmModal({
+        icon: '🗑️',
+        title: 'Reset Data Belanja?',
+        message: `Data belanja tanggal ${tanggal} (${cabang}) akan direset ke 0 dan ikut dihapus dari Google Sheet.`,
+        confirmText: 'Ya, Reset'
+      }, () => {
+        const container = document.getElementById('expenseRows');
+        container.innerHTML = '';
+        DEFAULT_ITEMS.forEach(item => addExpenseRow(item, 0, 0));
+        calcExpenses();
+
+        // Hapus dari state lokal & localStorage
+        state.expenses = state.expenses.filter(e => !(String(e.tanggal).slice(0, 10) === tanggal && e.cabang === cabang));
+        localStorage.setItem('esteh_expenses', JSON.stringify(state.expenses));
+
+        showStatusModal('⏳', 'Mereset Data...', 'Sedang menghapus data belanja di Google Sheet.', 'loading');
+
+        const req = state.gasUrl
+          ? postToSheet({ action: 'deleteExpense', tanggal, cabang })
+          : Promise.resolve();
+
+        Promise.resolve(req).finally(() => {
+          renderPerformance();
+          showStatusModal('🗑️', 'Data Direset', `Data belanja tanggal ${tanggal} (${cabang}) berhasil direset & dihapus dari Google Sheet.`, 'reset', 2000);
+        });
+      });
     }
 
     function syncExpenseFromSales() {
@@ -1576,7 +1849,22 @@ function jsonRes(o) {
         if (karyawan !== 'ALL' && s.karyawan !== karyawan) return false;
         if (cabang !== 'ALL' && s.cabang !== cabang) return false;
         return true;
-      }).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+      });
+
+      const rows = filtered.map(s => ({ isHoliday: false, tanggal: String(s.tanggal).slice(0, 10), data: s }));
+
+      // Masukkan tanggal Libur dalam rentang filter agar muncul di Rekap Harian
+      const salesDatesSet = new Set(filtered.map(s => String(s.tanggal).slice(0, 10)));
+      state.holidays.forEach(tglRaw => {
+        const tgl = String(tglRaw).slice(0, 10);
+        if (start && tgl < start) return;
+        if (end && tgl > end) return;
+        if (!salesDatesSet.has(tgl)) {
+          rows.push({ isHoliday: true, tanggal: tgl, data: null });
+        }
+      });
+
+      rows.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
 
       document.querySelectorAll('.profit-col').forEach(el => {
         el.classList.toggle('hidden', !state.showProfit);
@@ -1585,8 +1873,26 @@ function jsonRes(o) {
       let sumOmzet = 0, sumBelanja = 0, sumLaba = 0;
 
       const tbody = document.getElementById('perfTableBody');
-      tbody.innerHTML = filtered.length ? filtered.map(s => {
-        const tgl = String(s.tanggal).slice(0, 10);
+      tbody.innerHTML = rows.length ? rows.map(item => {
+        const tgl = item.tanggal;
+        if (item.isHoliday) {
+          return `
+          <tr class="bg-amber-50/70">
+            <td class="py-2.5 px-3 font-semibold text-amber-900">${tgl}</td>
+            <td colspan="2" class="py-2.5 px-3">
+              <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] px-2.5 py-0.5 rounded-full">
+                🏖️ Libur
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right text-amber-700">-</td>
+            <td class="py-2.5 px-3 text-right text-amber-700">-</td>
+            <td class="py-2.5 px-3 text-right text-amber-700 profit-col ${state.showProfit ? '' : 'hidden'}">-</td>
+            <td class="py-2.5 px-3 text-center text-amber-700">-</td>
+          </tr>`;
+        }
+
+        const s = item.data;
+        const isAlsoHoliday = state.holidays.includes(tgl);
         const omzet = Number(s.total_omzet || 0);
         const totalBelanja = state.expenses
           .filter(e => String(e.tanggal).slice(0, 10) === tgl && e.cabang === s.cabang)
@@ -1597,15 +1903,29 @@ function jsonRes(o) {
         sumBelanja += totalBelanja;
         sumLaba += laba;
 
+        const net18 = getNetSisa(s, 18);
+        const net22 = getNetSisa(s, 22);
+        const rusak18 = Number(s.rusak_18 || 0);
+        const rusak22 = Number(s.rusak_22 || 0);
+        const rusakNote = (rusak18 > 0 || rusak22 > 0)
+          ? `<div class="text-[10px] text-rose-600 font-semibold">Rusak: ${rusak18}/${rusak22}</div>`
+          : '';
+
         return `
-        <tr>
-          <td class="py-2.5 px-3">${tgl}</td>
+        <tr class="${isAlsoHoliday ? 'bg-amber-50/40' : ''}">
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            ${tgl}
+            ${isAlsoHoliday ? '<span class="ml-1 inline-block bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[10px] px-1.5 py-0.5 rounded-full">Libur</span>' : ''}
+          </td>
           <td class="py-2.5 px-3">${s.cabang}</td>
           <td class="py-2.5 px-3">${s.karyawan}</td>
           <td class="py-2.5 px-3 text-right font-bold text-[#1b5e3f]">${formatRp(omzet)}</td>
           <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${formatRp(totalBelanja)}</td>
           <td class="py-2.5 px-3 text-right font-bold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'} profit-col ${state.showProfit ? '' : 'hidden'}">${formatRp(laba)}</td>
-          <td class="py-2.5 px-3 text-center">${s.sisa_18} / ${s.sisa_22}</td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="font-bold text-stone-800">${net18} / ${net22}</span>
+            ${rusakNote}
+          </td>
         </tr>`;
       }).join('') : `<tr><td colspan="7" class="py-6 text-center text-stone-400">Belum ada data pada filter ini.</td></tr>`;
 
@@ -1706,25 +2026,28 @@ function jsonRes(o) {
       document.getElementById(inputId).value = '';
       if (tipe === 'karyawan') document.getElementById('newKaryawanWA').value = '';
       persistTeam();
+      showStatusModal('✅', 'Ditambahkan!', `${val} berhasil ditambahkan ke daftar tim.`, 'success', 1600);
     }
 
     function editTeamItem(id) {
       const item = state.team.find(t => t.id === id);
       if (!item) return;
-      const nextNama = prompt('Edit nama:', item.nama);
-      if (!nextNama || !nextNama.trim()) return;
-      item.nama = nextNama.trim();
-      if (item.tipe === 'karyawan') {
-        const nextWA = prompt('Edit nomor WhatsApp (contoh: 08123456789):', item.wa || '');
-        if (nextWA !== null) item.wa = nextWA.trim();
-      }
-      persistTeam();
+      openEditTeamModal(item);
     }
 
     function deleteTeamItem(id) {
-      if (!confirm('Hapus item ini?')) return;
-      state.team = state.team.filter(t => t.id !== id);
-      persistTeam();
+      const item = state.team.find(t => t.id === id);
+      if (!item) return;
+      showConfirmModal({
+        icon: '🗑️',
+        title: 'Hapus Item?',
+        message: `Yakin ingin menghapus "${item.nama}" dari daftar tim?`,
+        confirmText: 'Ya, Hapus'
+      }, () => {
+        state.team = state.team.filter(t => t.id !== id);
+        persistTeam();
+        showStatusModal('🗑️', 'Terhapus', `"${item.nama}" telah dihapus.`, 'reset', 1600);
+      });
     }
 
     function persistTeam() {
